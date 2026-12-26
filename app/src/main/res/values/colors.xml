@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#37474F</color>
+    <color name="primary_dark">#263238</color>
+    <color name="accent">#2E7D32</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="bg">#FFFAFAFA</color>
+    <color name="card">#FFFFFFFF</color>
+    <color name="text_primary">#1A1A1A</color>
+    <color name="text_secondary">#757575</color>
+    <color name="gauge_track">#E0E0E0</color>
+    <color name="gauge_tick">#9E9E9E</color>
+    <color name="in_tune">#2E7D32</color>
+    <color name="off_pitch">#EF6C00</color>
+</resources>
