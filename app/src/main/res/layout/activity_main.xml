@@ -71,7 +71,16 @@
         android:textSize="13sp"
         android:textColor="@color/text_secondary"
         android:gravity="center"
-        android:paddingBottom="8dp" />
+        android:paddingBottom="6dp" />
+
+    <!-- 电平条:绿色 = 麦克风正在拾到足够响的声音(排查"没反应"的第一个观察点) -->
+    <app.violintuner.LevelMeterView
+        android:id="@+id/level_meter"
+        android:layout_width="match_parent"
+        android:layout_height="8dp"
+        android:layout_marginLeft="24dp"
+        android:layout_marginRight="24dp"
+        android:layout_marginBottom="8dp" />
 
     <TextView
         android:id="@+id/suggest"

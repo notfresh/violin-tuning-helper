@@ -19,6 +19,8 @@ import androidx.core.content.ContextCompat;
 public class MainActivity extends AppCompatActivity implements PitchDetector.Listener {
 
     private static final int REQ_MIC = 1001;
+    /** 指针平滑窗口(帧),中值滤波抑制抖动。 */
+    private static final int SMOOTH_WINDOW = 5;
 
     private TextView noteDisplay;
     private TextView targetFreqText;
@@ -26,12 +28,16 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
     private TextView detectedFreqText;
     private TextView suggestText;
     private TunerGaugeView gauge;
+    private LevelMeterView levelMeter;
     private Button startBtn;
     private Button[] noteButtons;
 
     private PitchDetector detector;
     private TunerLogic.Note target = TunerLogic.NOTES[0];
     private boolean listening;
+
+    private final PitchDetector.Smoother smoother = new PitchDetector.Smoother(SMOOTH_WINDOW);
+    private double lastRms;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,6 +50,7 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
         detectedFreqText = findViewById(R.id.detected_freq);
         suggestText = findViewById(R.id.suggest);
         gauge = findViewById(R.id.gauge);
+        levelMeter = findViewById(R.id.level_meter);
         startBtn = findViewById(R.id.btn_start);
 
         noteButtons = new Button[]{
@@ -87,6 +94,7 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
         highlightSelectedButton(note);
         targetFreqText.setText(getString(R.string.target_freq, TunerLogic.formatHz(note.freq)));
         gauge.setCents(0f, false);
+        smoother.reset();
         statusText.setText(listening ? R.string.status_listening : R.string.hint_listen);
         statusText.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
         detectedFreqText.setText("");
@@ -126,6 +134,8 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
         detectedFreqText.setText("");
         suggestText.setVisibility(View.GONE);
         gauge.setCents(0f, false);
+        levelMeter.setLevel(0, false);
+        smoother.reset();
     }
 
     @Override
@@ -136,6 +146,9 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
                 if (!listening) {
                     return;
                 }
+                lastRms = rms;
+                levelMeter.setLevel(PitchDetector.levelPercent(rms), !silence);
+
                 if (silence) {
                     statusText.setText(R.string.status_silent);
                     statusText.setTextColor(ContextCompat.getColor(MainActivity.this,
@@ -149,7 +162,9 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
                 detectedFreqText.setText(
                         getString(R.string.detected_freq, TunerLogic.formatHz(frequencyHz)));
 
-                double cents = TunerLogic.centsOff(frequencyHz, target.freq);
+                double rawCents = TunerLogic.centsOff(frequencyHz, target.freq);
+                double cents = smoother.push(rawCents);
+
                 TunerLogic.Verdict verdict = TunerLogic.verdict(cents);
                 boolean inTune = verdict == TunerLogic.Verdict.IN_TUNE;
 
@@ -168,7 +183,7 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
                 // 听错了弦:偏差极大时提示切到正确的弦
                 TunerLogic.Note nearest = TunerLogic.nearestNote(frequencyHz);
                 if (nearest != null && !nearest.name.equals(target.name)
-                        && Math.abs(cents) > TunerLogic.SWITCH_SUGGEST_CENTS) {
+                        && Math.abs(rawCents) > TunerLogic.SWITCH_SUGGEST_CENTS) {
                     suggestText.setText(getString(R.string.suggest_switch, nearest.name));
                     suggestText.setVisibility(View.VISIBLE);
                 } else {
@@ -176,6 +191,36 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
                 }
             }
         });
+    }
+
+    /** 麦克风出错:把原因直接显示在状态栏,并且把错误详情复制到剪贴板,方便用户回报。 */
+    @Override
+    public void onError(final String reason) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                listening = false;
+                startBtn.setText("开始聆听");
+                statusText.setText(reason);
+                statusText.setTextColor(ContextCompat.getColor(MainActivity.this, R.color.off_pitch));
+                detectedFreqText.setText("");
+                levelMeter.setLevel(0, false);
+                Toast.makeText(MainActivity.this, reason, Toast.LENGTH_LONG).show();
+                copyToClipboard(reason);
+            }
+        });
+    }
+
+    private void copyToClipboard(String text) {
+        try {
+            android.content.ClipboardManager cm =
+                    (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("tuner-error", text));
+            }
+        } catch (Exception ignored) {
+            // 剪贴板不可用不是致命问题
+        }
     }
 
     @Override
@@ -190,6 +235,7 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
         } else {
             Toast.makeText(this, R.string.perm_denied_toast, Toast.LENGTH_SHORT).show();
             statusText.setText(R.string.status_permission_denied);
+            statusText.setTextColor(ContextCompat.getColor(this, R.color.off_pitch));
         }
     }
 
