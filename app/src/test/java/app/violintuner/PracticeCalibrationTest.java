@@ -3,6 +3,7 @@ package app.violintuner;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import org.junit.Test;
 
@@ -72,6 +73,39 @@ public class PracticeCalibrationTest {
         assertEquals(440.0, cal.a4(), EPS);
     }
 
+    // ---- 校准时的防呆:拉错弦必须被挡掉 ----
+
+    @Test
+    public void 拉a弦空弦可以校准() {
+        assertTrue(PracticeCalibration.isPlausibleA4(440.0));
+        assertTrue(PracticeCalibration.isPlausibleA4(437.0));
+        assertTrue(PracticeCalibration.isPlausibleA4(443.0));
+        assertTrue(PracticeCalibration.isPlausibleA4(445.0));
+    }
+
+    @Test
+    public void 拉错弦不能校准() {
+        // 拉 D 弦空弦
+        assertFalse(PracticeCalibration.isPlausibleA4(293.66));
+        // 拉 E 弦空弦
+        assertFalse(PracticeCalibration.isPlausibleA4(659.25));
+        // 拉 G 弦空弦
+        assertFalse(PracticeCalibration.isPlausibleA4(196.0));
+        // 拉 E 弦第一指
+        assertFalse(PracticeCalibration.isPlausibleA4(698.46));
+        // 无效输入
+        assertFalse(PracticeCalibration.isPlausibleA4(0));
+        assertFalse(PracticeCalibration.isPlausibleA4(-100));
+    }
+
+    @Test
+    public void 校准范围覆盖真实小提琴的空弦音准() {
+        // 真实小提琴 A4 大约 435~445Hz,这些都必须能校准
+        for (double f = 435.0; f <= 445.0; f += 0.5) {
+            assertTrue("A4=" + f + " 应该能校准", PracticeCalibration.isPlausibleA4(f));
+        }
+    }
+
     @Test
     public void 校准后偏差判定仍然准确() {
         // 校准到 437 之后,拉 437Hz 应该判定为"准"
@@ -81,5 +115,82 @@ public class PracticeCalibrationTest {
         double cents = TunerLogic.centsOff(437.0, reference);
         assertEquals(0.0, cents, 0.1);
         assertEquals(TunerLogic.Verdict.IN_TUNE, TunerLogic.verdict(cents));
+    }
+
+    // ---- 手动输入 A4(主路径) ----
+
+    @Test
+    public void 手动设置a四基准() {
+        PracticeCalibration cal = new PracticeCalibration();
+        cal.setManualA4(441.5);
+        assertTrue(cal.isCalibrated());
+        assertEquals(441.5, cal.a4(), EPS);
+        assertEquals(PracticeCalibration.Source.MANUAL, cal.source());
+    }
+
+    @Test
+    public void 手动设置的基准影响所有参考频率() {
+        PracticeCalibration cal = new PracticeCalibration();
+        cal.setManualA4(441.5);
+        // A 弦空弦 = 441.5
+        assertEquals(441.5, cal.reference(FingerPosition.FIRST_POSITION[2], 0), EPS);
+        // E 弦空弦 = 441.5 * 2^(7/12)
+        double expectedE = 441.5 * Math.pow(2, 7.0 / 12.0);
+        assertEquals(expectedE, cal.reference(FingerPosition.FIRST_POSITION[3], 0), 0.01);
+    }
+
+    @Test
+    public void 手动输入超出范围会被拒绝() {
+        PracticeCalibration cal = new PracticeCalibration();
+        // 太低
+        try {
+            cal.setManualA4(300.0);
+            fail("应该抛异常");
+        } catch (IllegalArgumentException expected) {
+            // 预期
+        }
+        // 太高
+        try {
+            cal.setManualA4(2000.0);
+            fail("应该抛异常");
+        } catch (IllegalArgumentException expected) {
+            // 预期
+        }
+        // 拒绝后状态不变
+        assertEquals(440.0, cal.a4(), EPS);
+        assertFalse(cal.isCalibrated());
+    }
+
+    @Test
+    public void 手动输入的合法范围() {
+        assertTrue(PracticeCalibration.isValidA4(415.0));
+        assertTrue(PracticeCalibration.isValidA4(465.0));
+        assertTrue(PracticeCalibration.isValidA4(440.0));
+        assertFalse(PracticeCalibration.isValidA4(414.9));
+        assertFalse(PracticeCalibration.isValidA4(465.1));
+        assertFalse(PracticeCalibration.isValidA4(0));
+        assertFalse(PracticeCalibration.isValidA4(-440));
+    }
+
+    @Test
+    public void 手动设置覆盖实测结果() {
+        PracticeCalibration cal = new PracticeCalibration();
+        cal.calibrate(437.0, 0);
+        assertEquals(PracticeCalibration.Source.MEASURED, cal.source());
+        cal.setManualA4(441.0);
+        assertEquals(PracticeCalibration.Source.MANUAL, cal.source());
+        assertEquals(441.0, cal.a4(), EPS);
+    }
+
+    @Test
+    public void 基准来源能区分() {
+        PracticeCalibration cal = new PracticeCalibration();
+        assertEquals(PracticeCalibration.Source.DEFAULT, cal.source());
+        assertFalse(cal.isCalibrated());
+        cal.setManualA4(442.0);
+        assertEquals(PracticeCalibration.Source.MANUAL, cal.source());
+        cal.reset();
+        assertEquals(PracticeCalibration.Source.DEFAULT, cal.source());
+        assertFalse(cal.isCalibrated());
     }
 }

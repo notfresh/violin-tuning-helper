@@ -1,14 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="practice_title">音准练习 · 一把位</string>
-    <string name="practice_calibrate">校准空弦</string>
+
+    <!-- 基准设置:手动输入为主,拉弦实测为辅 -->
+    <string name="practice_a4_label">A4 基准</string>
+    <string name="practice_a4_unit">Hz</string>
+    <string name="practice_a4_hint">440</string>
+    <string name="practice_apply">应用</string>
+    <string name="practice_calibrate">拉空弦实测</string>
     <string name="practice_back">返回调音器</string>
+
+    <!-- 状态 -->
     <string name="practice_pick_note">先点下面要练的音,再拉弦</string>
     <string name="practice_calibrate_hint">拉一次空弦 A4 来校准</string>
     <string name="practice_calibrated">已校准 A4 = %1$s Hz</string>
     <string name="practice_not_calibrated">未校准(按 A=440 判断)</string>
+    <string name="practice_manual_set">已设置 A4 = %1$s Hz</string>
     <string name="practice_calibrate_prompt">正在听空弦 A4,拉一下…</string>
+    <string name="practice_calibrate_done">校准完成,基准 A4 = %1$s Hz</string>
+    <string name="practice_calibrate_wrong_note">这不是 A 弦空弦,请拉 A 空弦(拉错会让全部音判错)</string>
     <string name="practice_calibrate_failed">没听清空弦,再拉一次</string>
+
+    <!-- 手动输入校验 -->
+    <string name="practice_a4_invalid">A4 请填 %1$d ~ %2$d 之间的数字</string>
+    <string name="practice_a4_empty">请先填 A4 频率</string>
+
     <string name="practice_listen">开始聆听</string>
     <string name="practice_stop">停止聆听</string>
     <string name="practice_finger">%1$d指</string>

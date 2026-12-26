@@ -34,6 +34,8 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
     private TextView detectedFreqText;
     private TextView calibStatus;
     private Button calibrateBtn;
+    private Button applyA4Btn;
+    private android.widget.EditText a4Input;
     private Button[][] noteButtons = new Button[4][FingerPosition.NOTES_PER_SHAPE];
     private TunerGaugeView gauge;
     private LevelMeterView levelMeter;
@@ -60,6 +62,8 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
         detectedFreqText = findViewById(R.id.detected_freq);
         calibStatus = findViewById(R.id.calib_status);
         calibrateBtn = findViewById(R.id.btn_calibrate);
+        applyA4Btn = findViewById(R.id.btn_apply_a4);
+        a4Input = findViewById(R.id.input_a4);
         gauge = findViewById(R.id.gauge);
         levelMeter = findViewById(R.id.level_meter);
 
@@ -73,6 +77,13 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
             }
         });
 
+        applyA4Btn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                applyManualA4();
+            }
+        });
+
         ((Button) findViewById(R.id.btn_back)).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -82,6 +93,68 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
 
         updateCalibStatus();
         statusText.setText(R.string.practice_pick_note);
+    }
+
+    /**
+     * 手动输入 A4 频率。
+     *
+     * 这是**主路径** —— 不用安静环境、不用拉弦,知道多少填多少。
+     * 拉空弦实测只是备用手段(环境噪音大时容易失败)。
+     */
+    private void applyManualA4() {
+        String raw = a4Input.getText().toString().trim();
+        if (raw.isEmpty()) {
+            statusText.setText(R.string.practice_a4_empty);
+            statusText.setTextColor(ContextCompat.getColor(this, R.color.off_pitch));
+            return;
+        }
+
+        double freq;
+        try {
+            freq = Double.parseDouble(raw);
+        } catch (NumberFormatException e) {
+            statusText.setText(getString(R.string.practice_a4_invalid,
+                    (int) PracticeCalibration.A4_MIN, (int) PracticeCalibration.A4_MAX));
+            statusText.setTextColor(ContextCompat.getColor(this, R.color.off_pitch));
+            return;
+        }
+
+        if (!PracticeCalibration.isValidA4(freq)) {
+            statusText.setText(getString(R.string.practice_a4_invalid,
+                    (int) PracticeCalibration.A4_MIN, (int) PracticeCalibration.A4_MAX));
+            statusText.setTextColor(ContextCompat.getColor(this, R.color.off_pitch));
+            return;
+        }
+
+        calibration.setManualA4(freq);
+        updateCalibStatus();
+        statusText.setText(getString(R.string.practice_manual_set,
+                TunerLogic.formatHz(calibration.a4())));
+        statusText.setTextColor(ContextCompat.getColor(this, R.color.in_tune));
+        refreshSelectedReference();
+        hideKeyboard();
+    }
+
+    /** 基准变了,刷新已选中音的参考频率显示。 */
+    private void refreshSelectedReference() {
+        if (selectedShape != null) {
+            targetFreqText.setText(getString(R.string.target_freq,
+                    TunerLogic.formatHz(calibration.reference(selectedShape, selectedIndex))));
+        }
+    }
+
+    private void hideKeyboard() {
+        try {
+            android.view.inputmethod.InputMethodManager imm =
+                    (android.view.inputmethod.InputMethodManager)
+                            getSystemService(INPUT_METHOD_SERVICE);
+            if (imm != null && a4Input.hasFocus()) {
+                imm.hideSoftInputFromWindow(a4Input.getWindowToken(), 0);
+                a4Input.clearFocus();
+            }
+        } catch (Exception ignored) {
+            // 收键盘失败不影响功能
+        }
     }
 
     /** 动态生成 4 手型 × 5 音的按钮网格。 */
@@ -221,19 +294,31 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
         });
     }
 
-    /** 校准:用实测空弦频率反推 A4 基准。 */
+    /**
+     * 校准:用实测空弦频率反推 A4 基准。
+     *
+     * 安全检查见 {@link PracticeCalibration#isPlausibleA4(double)}:
+     * 拉错弦会把整个基准带偏,而且后面 20 个音全部判错却不报错 —— 必须挡掉。
+     */
     private void handleCalibration(double measuredOpenFreq) {
-        // 空弦 A4 在 A 弦手型里的下标是 0,a4Offset = 0
+        if (!PracticeCalibration.isPlausibleA4(measuredOpenFreq)) {
+            // 明显不是 A 弦空弦 —— 不接受,提示用户
+            calibrating = false;
+            statusText.setText(R.string.practice_calibrate_wrong_note);
+            statusText.setTextColor(ContextCompat.getColor(this, R.color.off_pitch));
+            return;
+        }
+
         calibration.calibrate(measuredOpenFreq, 0);
         calibrating = false;
         updateCalibStatus();
-        statusText.setText(R.string.status_in_tune);
+        // 实测值同步到输入框,用户能看到并直接改
+        a4Input.setText(TunerLogic.formatHz(calibration.a4()));
+        statusText.setText(getString(R.string.practice_calibrate_done,
+                TunerLogic.formatHz(calibration.a4())));
         statusText.setTextColor(ContextCompat.getColor(this, R.color.in_tune));
         // 校准后如果已经选了音,刷新它的参考频率
-        if (selectedShape != null) {
-            targetFreqText.setText(getString(R.string.target_freq,
-                    TunerLogic.formatHz(calibration.reference(selectedShape, selectedIndex))));
-        }
+        refreshSelectedReference();
     }
 
     /** 练习:按用户选的音算偏差。 */
@@ -257,11 +342,18 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
     }
 
     private void updateCalibStatus() {
-        if (calibration.isCalibrated()) {
-            calibStatus.setText(getString(R.string.practice_calibrated,
-                    TunerLogic.formatHz(calibration.a4())));
-        } else {
-            calibStatus.setText(R.string.practice_not_calibrated);
+        switch (calibration.source()) {
+            case MANUAL:
+                calibStatus.setText(getString(R.string.practice_manual_set,
+                        TunerLogic.formatHz(calibration.a4())));
+                break;
+            case MEASURED:
+                calibStatus.setText(getString(R.string.practice_calibrated,
+                        TunerLogic.formatHz(calibration.a4())));
+                break;
+            default:
+                calibStatus.setText(R.string.practice_not_calibrated);
+                break;
         }
     }
 
