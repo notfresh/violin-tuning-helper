@@ -14,7 +14,13 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 /**
- * 主界面:选弦 → 听音高 → 显示准不准。
+ * 主界面。
+ *
+ * 两种挡位:
+ * - **自动挡(默认)**:不用选弦,拨哪根弦 App 自动认出。启动即开始聆听。
+ * - **手动挡**:保留原来的四个按钮,自己选要调的弦。
+ *
+ * 挡位切换由 {@link #btn_mode} 一个按钮控制,不单独存两套界面。
  */
 public class MainActivity extends AppCompatActivity implements PitchDetector.Listener {
 
@@ -22,22 +28,29 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
     /** 指针平滑窗口(帧),中值滤波抑制抖动。 */
     private static final int SMOOTH_WINDOW = 5;
 
+    /** 调音模式。 */
+    private enum Mode {
+        AUTO, MANUAL
+    }
+
     private TextView noteDisplay;
     private TextView targetFreqText;
     private TextView statusText;
     private TextView detectedFreqText;
     private TextView suggestText;
+    private TextView hintText;
     private TunerGaugeView gauge;
     private LevelMeterView levelMeter;
     private Button startBtn;
+    private Button modeBtn;
     private Button[] noteButtons;
 
     private PitchDetector detector;
     private TunerLogic.Note target = TunerLogic.NOTES[0];
+    private Mode mode = Mode.AUTO;
     private boolean listening;
 
     private final PitchDetector.Smoother smoother = new PitchDetector.Smoother(SMOOTH_WINDOW);
-    private double lastRms;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -49,9 +62,11 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
         statusText = findViewById(R.id.status);
         detectedFreqText = findViewById(R.id.detected_freq);
         suggestText = findViewById(R.id.suggest);
+        hintText = findViewById(R.id.hint);
         gauge = findViewById(R.id.gauge);
         levelMeter = findViewById(R.id.level_meter);
         startBtn = findViewById(R.id.btn_start);
+        modeBtn = findViewById(R.id.btn_mode);
 
         noteButtons = new Button[]{
                 findViewById(R.id.btn_e),
@@ -80,13 +95,59 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
             }
         });
 
+        modeBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (mode == Mode.AUTO) {
+                    switchToManual();
+                } else {
+                    switchToAuto();
+                }
+            }
+        });
+
         detector = new PitchDetector(this);
 
         TextView version = findViewById(R.id.version);
         version.setText("版本 " + BuildConfig.VERSION_NAME);
 
-        selectNote(TunerLogic.NOTES[0]);
+        // 默认自动挡,启动即聆听 —— 不需要点"开始聆听"
+        switchToAuto();
+        startListening();
     }
+
+    // ---------------- 挡位切换 ----------------
+
+    /** 切到自动挡:拨哪根弦都认,不需要选。 */
+    private void switchToAuto() {
+        mode = Mode.AUTO;
+        modeBtn.setText(R.string.mode_auto);
+        hintText.setText(R.string.hint_auto);
+        // 自动挡下四个按钮只是"提示当前听到的弦",不作为选择依据
+        setNoteButtonsEnabled(false);
+        resetDisplay();
+        noteDisplay.setText("?");
+        targetFreqText.setText("");
+    }
+
+    /** 切回手动挡:自己点按钮选弦,保留原有行为。 */
+    private void switchToManual() {
+        mode = Mode.MANUAL;
+        modeBtn.setText(R.string.mode_manual);
+        hintText.setText(R.string.hint_manual);
+        setNoteButtonsEnabled(true);
+        selectNote(target);
+    }
+
+    /** 手动挡下按钮可点;自动挡下作为只读提示。 */
+    private void setNoteButtonsEnabled(boolean enabled) {
+        for (Button b : noteButtons) {
+            b.setEnabled(enabled);
+            b.setAlpha(enabled ? 1.0f : 0.55f);
+        }
+    }
+
+    // ---------------- 选弦 / 显示 ----------------
 
     private void selectNote(TunerLogic.Note note) {
         target = note;
@@ -110,6 +171,17 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
         }
     }
 
+    private void resetDisplay() {
+        gauge.setCents(0f, false);
+        detectedFreqText.setText("");
+        suggestText.setVisibility(View.GONE);
+        statusText.setText(listening ? R.string.status_listening : R.string.hint_listen);
+        statusText.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        smoother.reset();
+    }
+
+    // ---------------- 聆听控制 ----------------
+
     private void startListening() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
@@ -121,7 +193,7 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
             detector.start();
         }
         listening = true;
-        startBtn.setText("停止聆听");
+        startBtn.setText(R.string.btn_stop);
         statusText.setText(R.string.status_listening);
         statusText.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
     }
@@ -129,7 +201,7 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
     private void stopListening() {
         detector.stop();
         listening = false;
-        startBtn.setText("开始聆听");
+        startBtn.setText(R.string.btn_start);
         statusText.setText(R.string.status_silent);
         detectedFreqText.setText("");
         suggestText.setVisibility(View.GONE);
@@ -146,7 +218,6 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
                 if (!listening) {
                     return;
                 }
-                lastRms = rms;
                 levelMeter.setLevel(PitchDetector.levelPercent(rms), !silence);
 
                 if (silence) {
@@ -162,35 +233,69 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
                 detectedFreqText.setText(
                         getString(R.string.detected_freq, TunerLogic.formatHz(frequencyHz)));
 
-                double rawCents = TunerLogic.centsOff(frequencyHz, target.freq);
-                double cents = smoother.push(rawCents);
-
-                TunerLogic.Verdict verdict = TunerLogic.verdict(cents);
-                boolean inTune = verdict == TunerLogic.Verdict.IN_TUNE;
-
-                gauge.setCents((float) cents, inTune);
-                if (inTune) {
-                    statusText.setText(R.string.status_in_tune);
-                    statusText.setTextColor(ContextCompat.getColor(MainActivity.this, R.color.in_tune));
-                } else if (verdict == TunerLogic.Verdict.LOW) {
-                    statusText.setText(getString(R.string.status_low, (int) Math.round(-cents)));
-                    statusText.setTextColor(ContextCompat.getColor(MainActivity.this, R.color.off_pitch));
+                TunerLogic.Match match = TunerLogic.match(frequencyHz);
+                if (mode == Mode.AUTO) {
+                    applyAuto(match);
                 } else {
-                    statusText.setText(getString(R.string.status_high, (int) Math.round(cents)));
-                    statusText.setTextColor(ContextCompat.getColor(MainActivity.this, R.color.off_pitch));
-                }
-
-                // 听错了弦:偏差极大时提示切到正确的弦
-                TunerLogic.Note nearest = TunerLogic.nearestNote(frequencyHz);
-                if (nearest != null && !nearest.name.equals(target.name)
-                        && Math.abs(rawCents) > TunerLogic.SWITCH_SUGGEST_CENTS) {
-                    suggestText.setText(getString(R.string.suggest_switch, nearest.name));
-                    suggestText.setVisibility(View.VISIBLE);
-                } else {
-                    suggestText.setVisibility(View.GONE);
+                    applyManual(frequencyHz, match);
                 }
             }
         });
+    }
+
+    /** 自动挡:直接用认出来的弦算偏差。 */
+    private void applyAuto(TunerLogic.Match match) {
+        target = match.note;
+        noteDisplay.setText(match.note.name);
+        highlightSelectedButton(match.note);
+        targetFreqText.setText(getString(R.string.target_freq,
+                TunerLogic.formatHz(match.note.freq)));
+
+        double cents = smoother.push(match.cents);
+        showVerdict(cents);
+
+        if (!match.confident) {
+            // 听到的音离四根弦都很远 —— 明确说"不是小提琴的弦",不硬塞给最近的那根
+            suggestText.setText(R.string.not_a_violin_string);
+            suggestText.setVisibility(View.VISIBLE);
+        } else {
+            suggestText.setVisibility(View.GONE);
+        }
+    }
+
+    /**
+     * 手动挡:按**用户选的弦**算偏差(不是按认出来的那根弦),
+     * 同时如果听到的是别的弦,提示用户切过去。
+     */
+    private void applyManual(double detectedHz, TunerLogic.Match match) {
+        double rawCents = TunerLogic.centsOff(detectedHz, target.freq);
+        double cents = smoother.push(rawCents);
+        showVerdict(cents);
+
+        if (match.confident && !match.note.name.equals(target.name)) {
+            suggestText.setText(getString(R.string.suggest_switch, match.note.name));
+            suggestText.setVisibility(View.VISIBLE);
+        } else {
+            suggestText.setVisibility(View.GONE);
+        }
+    }
+
+    /** 显示偏差结论(状态行 + 指针)。 */
+    private void showVerdict(double cents) {
+        TunerLogic.Verdict verdict = TunerLogic.verdict(cents);
+        boolean inTune = verdict == TunerLogic.Verdict.IN_TUNE;
+
+        gauge.setCents((float) cents, inTune);
+        if (inTune) {
+            statusText.setText(R.string.status_in_tune);
+            statusText.setTextColor(ContextCompat.getColor(MainActivity.this, R.color.in_tune));
+        } else if (verdict == TunerLogic.Verdict.LOW) {
+            statusText.setText(getString(R.string.status_low, (int) Math.round(-cents)));
+            statusText.setTextColor(ContextCompat.getColor(MainActivity.this, R.color.off_pitch));
+        } else {
+            statusText.setText(getString(R.string.status_high, (int) Math.round(cents)));
+            statusText.setTextColor(ContextCompat.getColor(MainActivity.this, R.color.off_pitch));
+        }
     }
 
     /** 麦克风出错:把原因直接显示在状态栏,并且把错误详情复制到剪贴板,方便用户回报。 */
@@ -200,7 +305,7 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
             @Override
             public void run() {
                 listening = false;
-                startBtn.setText("开始聆听");
+                startBtn.setText(R.string.btn_start);
                 statusText.setText(reason);
                 statusText.setTextColor(ContextCompat.getColor(MainActivity.this, R.color.off_pitch));
                 detectedFreqText.setText("");

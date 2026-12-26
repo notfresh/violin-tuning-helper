@@ -2,7 +2,14 @@
 <resources>
     <string name="app_name">小提琴调音器</string>
 
+    <!-- 挡位 -->
+    <string name="mode_auto">自动挡</string>
+    <string name="mode_manual">手动挡</string>
+    <string name="hint_auto">自动挡:直接拨弦,App 自动认出是哪根弦</string>
+    <string name="hint_manual">手动挡:先点下面的按钮选弦,再拨弦</string>
     <string name="hint_listen">点击下方按钮选择要调的弦,然后拨动琴弦</string>
+
+    <!-- 状态 -->
     <string name="status_listening">正在聆听…</string>
     <string name="status_silent">请拨动琴弦</string>
     <string name="status_permission">需要麦克风权限才能听音高</string>
@@ -10,8 +17,17 @@
     <string name="status_in_tune">音准已调好 ✓</string>
     <string name="status_low">偏低 %1$d 音分</string>
     <string name="status_high">偏高 %1$d 音分</string>
+
+    <!-- 频率 -->
     <string name="detected_freq">检测频率 %1$s Hz</string>
     <string name="target_freq">标准频率 %1$s Hz</string>
+
+    <!-- 提示 -->
     <string name="suggest_switch">听起来像 %1$s,点对应按钮切换</string>
+    <string name="not_a_violin_string">这不是小提琴弦的声音</string>
     <string name="perm_denied_toast">未授予麦克风权限,无法识别音高</string>
+
+    <!-- 按钮 -->
+    <string name="btn_start">开始聆听</string>
+    <string name="btn_stop">停止聆听</string>
 </resources>

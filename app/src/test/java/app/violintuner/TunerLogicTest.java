@@ -1,13 +1,13 @@
 package app.violintuner;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
 /**
- * 判断逻辑单测:音分换算 / 准不准判定 / 认错弦提示。
+ * 判断逻辑单测:音分换算 / 准不准判定 / 自动认弦。
  */
 public class TunerLogicTest {
 
@@ -48,20 +48,60 @@ public class TunerLogicTest {
         assertEquals(TunerLogic.Verdict.LOW, TunerLogic.verdict(-30));
     }
 
+    // ---- 自动认弦 ----
+
     @Test
-    public void 最近弦识别正确() {
-        assertEquals("E", TunerLogic.nearestNote(659.25).name);
-        assertEquals("A", TunerLogic.nearestNote(440.0).name);
-        assertEquals("D", TunerLogic.nearestNote(293.66).name);
-        assertEquals("G", TunerLogic.nearestNote(196.0).name);
-        // 稍微跑调仍然认得出是哪根弦
-        assertEquals("A", TunerLogic.nearestNote(444.0).name);
+    public void 认出四根弦各自的标准音高() {
+        assertEquals("E", TunerLogic.match(659.25).note.name);
+        assertEquals("A", TunerLogic.match(440.0).note.name);
+        assertEquals("D", TunerLogic.match(293.66).note.name);
+        assertEquals("G", TunerLogic.match(196.0).note.name);
     }
 
     @Test
-    public void 远离所有弦时不提示换弦() {
-        assertNull(TunerLogic.nearestNote(1000.0));
-        assertNull(TunerLogic.nearestNote(100.0));
+    public void 稍微跑调仍然认得出是哪根弦() {
+        TunerLogic.Match m = TunerLogic.match(444.0);
+        assertEquals("A", m.note.name);
+        assertTrue("44Hz 偏差应小于 60 音分", m.confident);
+    }
+
+    @Test
+    public void 认弦时偏差符号正确() {
+        // 比 A 弦标准高 30 音分
+        double sharp = 440.0 * Math.pow(2, 30.0 / 1200);
+        TunerLogic.Match m = TunerLogic.match(sharp);
+        assertEquals("A", m.note.name);
+        assertEquals(30.0, m.cents, 1.0);
+        assertTrue(m.confident);
+    }
+
+    @Test
+    public void 偏离四根弦很远时不认为是小提琴弦() {
+        // 1000Hz(高到不像小提琴) / 100Hz(低到不像)
+        assertFalse(TunerLogic.match(1000.0).confident);
+        assertFalse(TunerLogic.match(100.0).confident);
+    }
+
+    @Test
+    public void 认弦不会串到隔壁弦去() {
+        // 关键回归:四弦间隔 700 音分,偏 -349..+349 音分范围内
+        // 最近邻必须始终是它自己,不能被认成别的弦。
+        for (TunerLogic.Note note : TunerLogic.NOTES) {
+            for (int off = -349; off <= 349; off += 7) {
+                double f = note.freq * Math.pow(2, off / 1200.0);
+                TunerLogic.Match m = TunerLogic.match(f);
+                assertEquals(note.name + " 偏 " + off + " 音分被认成了 " + m.note.name,
+                        note.name, m.note.name);
+            }
+        }
+    }
+
+    @Test
+    public void 认弦的合理范围就是六十音分() {
+        double justInside = 440.0 * Math.pow(2, 59.0 / 1200);
+        double justOutside = 440.0 * Math.pow(2, 61.0 / 1200);
+        assertTrue(TunerLogic.match(justInside).confident);
+        assertFalse(TunerLogic.match(justOutside).confident);
     }
 
     @Test
