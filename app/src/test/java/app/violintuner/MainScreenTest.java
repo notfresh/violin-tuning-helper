@@ -1,7 +1,9 @@
 package app.violintuner;
 
+import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import app.cash.paparazzi.DeviceConfig;
@@ -54,6 +56,48 @@ public class MainScreenTest {
         ((Button) root.findViewById(R.id.btn_start)).setText("停止聆听");
         ((Button) root.findViewById(R.id.btn_a))
                 .setBackgroundResource(R.drawable.bg_note_button_selected);
+        paparazzi.snapshot(root);
+    }
+
+    /** 练习模式:一把位,4 手型 × 5 音的网格。 */
+    @Test
+    public void practice_screen() {
+        View root = paparazzi.inflate(R.layout.activity_practice);
+        ((TextView) root.findViewById(R.id.note_display)).setText("C♯5");
+        ((TextView) root.findViewById(R.id.target_freq)).setText("标准频率 554.4 Hz");
+        ((TextView) root.findViewById(R.id.status)).setText("偏低 12 音分");
+        ((TextView) root.findViewById(R.id.detected_freq)).setText("检测频率 549.9 Hz");
+        ((TextView) root.findViewById(R.id.calib_status)).setText("已校准 A4 = 440.0 Hz");
+        ((TunerGaugeView) root.findViewById(R.id.gauge)).setCents(-12f, false);
+
+        // 动态生成网格,和 PracticeActivity 里一样
+        LinearLayout container = root.findViewById(R.id.shapes_container);
+        container.removeAllViews();
+        for (FingerPosition.HandShape shape : FingerPosition.FIRST_POSITION) {
+            TextView label = new TextView(root.getContext());
+            label.setText(shape.stringName + " 弦");
+            label.setTextSize(13f);
+            container.addView(label);
+
+            LinearLayout row = new LinearLayout(root.getContext());
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (FingerPosition.Note note : shape.notes) {
+                Button b = new Button(root.getContext());
+                b.setText(note.name);
+                b.setTextSize(13f);
+                b.setAllCaps(false);
+                b.setBackgroundResource(R.drawable.bg_practice_note);
+                b.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+                b.setGravity(Gravity.CENTER);
+                b.setPadding(0, 0, 0, 0);
+                b.setMinHeight(0);
+                b.setMinWidth(0);
+                b.setSelected("C♯5".equals(note.name));
+                row.addView(b, new LinearLayout.LayoutParams(
+                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            }
+            container.addView(row);
+        }
         paparazzi.snapshot(root);
     }
 }

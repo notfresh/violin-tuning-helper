@@ -30,4 +30,5 @@
     <!-- 按钮 -->
     <string name="btn_start">开始聆听</string>
     <string name="btn_stop">停止聆听</string>
+    <string name="practice_entry">音准练习 · 一把位</string>
 </resources>

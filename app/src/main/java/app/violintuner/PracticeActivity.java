@@ -1,0 +1,307 @@
+package app.violintuner;
+
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+
+/**
+ * 音准练习模式:一把位,四个手型(G/D/A/E 弦),每弦空弦 + 4 指。
+ *
+ * 手动挡:先点要练的音,再拉弦,App 判偏差。
+ *
+ * 判定基准用 {@link PracticeCalibration}:拉一次空弦定出整把琴的 A4,
+ * 这样 A=437 或 A=443 的琴都判得准,只反映手指位置准不准。
+ */
+public class PracticeActivity extends AppCompatActivity implements PitchDetector.Listener {
+
+    private static final int REQ_MIC = 2002;
+
+    private TextView noteDisplay;
+    private TextView targetFreqText;
+    private TextView statusText;
+    private TextView detectedFreqText;
+    private TextView calibStatus;
+    private Button calibrateBtn;
+    private Button[][] noteButtons = new Button[4][FingerPosition.NOTES_PER_SHAPE];
+    private TunerGaugeView gauge;
+    private LevelMeterView levelMeter;
+
+    private final PracticeCalibration calibration = new PracticeCalibration();
+    private PitchDetector detector;
+
+    /** 当前选中的目标音;null = 还没选。 */
+    private FingerPosition.HandShape selectedShape;
+    private int selectedIndex = -1;
+
+    /** 校准模式:此时不听用户选的音,只听空弦 A4。 */
+    private boolean calibrating;
+    private boolean listening;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_practice);
+
+        noteDisplay = findViewById(R.id.note_display);
+        targetFreqText = findViewById(R.id.target_freq);
+        statusText = findViewById(R.id.status);
+        detectedFreqText = findViewById(R.id.detected_freq);
+        calibStatus = findViewById(R.id.calib_status);
+        calibrateBtn = findViewById(R.id.btn_calibrate);
+        gauge = findViewById(R.id.gauge);
+        levelMeter = findViewById(R.id.level_meter);
+
+        detector = new PitchDetector(this);
+        buildShapeGrid();
+
+        calibrateBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startCalibration();
+            }
+        });
+
+        ((Button) findViewById(R.id.btn_back)).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                finish();
+            }
+        });
+
+        updateCalibStatus();
+        statusText.setText(R.string.practice_pick_note);
+    }
+
+    /** 动态生成 4 手型 × 5 音的按钮网格。 */
+    private void buildShapeGrid() {
+        LinearLayout container = findViewById(R.id.shapes_container);
+        container.removeAllViews();
+
+        for (int s = 0; s < FingerPosition.FIRST_POSITION.length; s++) {
+            final FingerPosition.HandShape shape = FingerPosition.FIRST_POSITION[s];
+            final int shapeIndex = s;
+
+            // 弦名标题
+            TextView label = new TextView(this);
+            label.setText(shape.stringName + " 弦");
+            label.setTextSize(13f);
+            label.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+            label.setPadding(0, dp(10), 0, dp(4));
+            container.addView(label);
+
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int n = 0; n < FingerPosition.NOTES_PER_SHAPE; n++) {
+                final int noteIndex = n;
+                Button b = new Button(this);
+                b.setText(shape.notes[n].name);
+                b.setTextSize(13f);
+                b.setBackgroundResource(R.drawable.bg_practice_note);
+                b.setAllCaps(false);
+                b.setStateListAnimator(null);
+                // 按钮默认样式会把文字挤到左上角,显式指定基础样式 + 居中
+                b.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+                b.setGravity(Gravity.CENTER);
+                b.setPadding(0, 0, 0, 0);
+                b.setMinHeight(0);
+                b.setMinWidth(0);
+                b.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        selectTarget(shapeIndex, noteIndex);
+                    }
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                lp.setMargins(dp(3), 0, dp(3), 0);
+                row.addView(b, lp);
+                noteButtons[s][n] = b;
+            }
+            container.addView(row);
+        }
+    }
+
+    /** 选中要练的音。 */
+    private void selectTarget(int shapeIndex, int noteIndex) {
+        selectedShape = FingerPosition.FIRST_POSITION[shapeIndex];
+        selectedIndex = noteIndex;
+        highlightSelected();
+
+        noteDisplay.setText(selectedShape.notes[noteIndex].name);
+        targetFreqText.setText(getString(R.string.target_freq,
+                TunerLogic.formatHz(calibration.reference(selectedShape, noteIndex))));
+        gauge.setCents(0f, false);
+        statusText.setText(R.string.status_listening);
+        statusText.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        detectedFreqText.setText("");
+
+        if (!listening) {
+            startListeningIfNeeded();
+        }
+    }
+
+    /** 高亮当前选中的按钮。 */
+    private void highlightSelected() {
+        for (int s = 0; s < noteButtons.length; s++) {
+            for (int n = 0; n < noteButtons[s].length; n++) {
+                noteButtons[s][n].setSelected(selectedShape != null
+                        && FingerPosition.FIRST_POSITION[s].stringName.equals(selectedShape.stringName)
+                        && n == selectedIndex);
+            }
+        }
+    }
+
+    /** 开始校准:听空弦 A4,用实测频率定基准。 */
+    private void startCalibration() {
+        if (!startListeningIfNeeded()) {
+            return;
+        }
+        calibrating = true;
+        statusText.setText(R.string.practice_calibrate_prompt);
+        statusText.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        detectedFreqText.setText("");
+        gauge.setCents(0f, false);
+    }
+
+    /** 确保麦克风在监听;权限未授予时申请并返回 false。 */
+    private boolean startListeningIfNeeded() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this,
+                    new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC);
+            return false;
+        }
+        if (!detector.isRunning()) {
+            detector.start();
+        }
+        listening = true;
+        return true;
+    }
+
+    @Override
+    public void onPitch(double frequencyHz, double rms, boolean silence) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (!listening) {
+                    return;
+                }
+                levelMeter.setLevel(PitchDetector.levelPercent(rms), !silence);
+
+                if (silence) {
+                    statusText.setText(R.string.status_silent);
+                    statusText.setTextColor(ContextCompat.getColor(PracticeActivity.this,
+                            R.color.text_secondary));
+                    detectedFreqText.setText("");
+                    gauge.setCents(0f, false);
+                    return;
+                }
+
+                detectedFreqText.setText(
+                        getString(R.string.detected_freq, TunerLogic.formatHz(frequencyHz)));
+
+                if (calibrating) {
+                    handleCalibration(frequencyHz);
+                } else if (selectedShape != null) {
+                    handlePractice(frequencyHz);
+                }
+            }
+        });
+    }
+
+    /** 校准:用实测空弦频率反推 A4 基准。 */
+    private void handleCalibration(double measuredOpenFreq) {
+        // 空弦 A4 在 A 弦手型里的下标是 0,a4Offset = 0
+        calibration.calibrate(measuredOpenFreq, 0);
+        calibrating = false;
+        updateCalibStatus();
+        statusText.setText(R.string.status_in_tune);
+        statusText.setTextColor(ContextCompat.getColor(this, R.color.in_tune));
+        // 校准后如果已经选了音,刷新它的参考频率
+        if (selectedShape != null) {
+            targetFreqText.setText(getString(R.string.target_freq,
+                    TunerLogic.formatHz(calibration.reference(selectedShape, selectedIndex))));
+        }
+    }
+
+    /** 练习:按用户选的音算偏差。 */
+    private void handlePractice(double detectedHz) {
+        double reference = calibration.reference(selectedShape, selectedIndex);
+        double cents = TunerLogic.centsOff(detectedHz, reference);
+        TunerLogic.Verdict verdict = TunerLogic.verdict(cents);
+        boolean inTune = verdict == TunerLogic.Verdict.IN_TUNE;
+
+        gauge.setCents((float) cents, inTune);
+        if (inTune) {
+            statusText.setText(R.string.status_in_tune);
+            statusText.setTextColor(ContextCompat.getColor(PracticeActivity.this, R.color.in_tune));
+        } else if (verdict == TunerLogic.Verdict.LOW) {
+            statusText.setText(getString(R.string.status_low, (int) Math.round(-cents)));
+            statusText.setTextColor(ContextCompat.getColor(PracticeActivity.this, R.color.off_pitch));
+        } else {
+            statusText.setText(getString(R.string.status_high, (int) Math.round(cents)));
+            statusText.setTextColor(ContextCompat.getColor(PracticeActivity.this, R.color.off_pitch));
+        }
+    }
+
+    private void updateCalibStatus() {
+        if (calibration.isCalibrated()) {
+            calibStatus.setText(getString(R.string.practice_calibrated,
+                    TunerLogic.formatHz(calibration.a4())));
+        } else {
+            calibStatus.setText(R.string.practice_not_calibrated);
+        }
+    }
+
+    @Override
+    public void onError(final String reason) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                listening = false;
+                calibrating = false;
+                statusText.setText(reason);
+                statusText.setTextColor(ContextCompat.getColor(PracticeActivity.this,
+                        R.color.off_pitch));
+                Toast.makeText(PracticeActivity.this, reason, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
+                                           @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQ_MIC) {
+            return;
+        }
+        if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            startListeningIfNeeded();
+        } else {
+            Toast.makeText(this, R.string.perm_denied_toast, Toast.LENGTH_SHORT).show();
+            statusText.setText(R.string.status_permission_denied);
+        }
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density);
+    }
+
+    @Override
+    protected void onDestroy() {
+        detector.stop();
+        super.onDestroy();
+    }
+}

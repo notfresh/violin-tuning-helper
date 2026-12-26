@@ -217,6 +217,23 @@
             android:stateListAnimator="@null" />
     </LinearLayout>
 
+    <androidx.appcompat.widget.AppCompatButton
+        style="@style/Widget.AppCompat.Button"
+        android:id="@+id/btn_practice"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_mode_button"
+        android:text="@string/practice_entry"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        android:textColor="@color/white"
+        android:gravity="center"
+        android:paddingLeft="0dp"
+        android:paddingRight="0dp"
+        android:includeFontPadding="false"
+        android:stateListAnimator="@null" />
+
     <TextView
         android:id="@+id/version"
         android:layout_width="match_parent"

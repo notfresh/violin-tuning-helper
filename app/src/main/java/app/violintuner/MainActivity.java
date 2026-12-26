@@ -1,6 +1,7 @@
 package app.violintuner;
 
 import android.Manifest;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.view.View;
@@ -43,6 +44,7 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
     private LevelMeterView levelMeter;
     private Button startBtn;
     private Button modeBtn;
+    private Button practiceBtn;
     private Button[] noteButtons;
 
     private PitchDetector detector;
@@ -67,6 +69,7 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
         levelMeter = findViewById(R.id.level_meter);
         startBtn = findViewById(R.id.btn_start);
         modeBtn = findViewById(R.id.btn_mode);
+        practiceBtn = findViewById(R.id.btn_practice);
 
         noteButtons = new Button[]{
                 findViewById(R.id.btn_e),
@@ -103,6 +106,13 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
                 } else {
                     switchToAuto();
                 }
+            }
+        });
+
+        practiceBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, PracticeActivity.class));
             }
         });
 

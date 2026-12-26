@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="practice_title">音准练习 · 一把位</string>
+    <string name="practice_calibrate">校准空弦</string>
+    <string name="practice_back">返回调音器</string>
+    <string name="practice_pick_note">先点下面要练的音,再拉弦</string>
+    <string name="practice_calibrate_hint">拉一次空弦 A4 来校准</string>
+    <string name="practice_calibrated">已校准 A4 = %1$s Hz</string>
+    <string name="practice_not_calibrated">未校准(按 A=440 判断)</string>
+    <string name="practice_calibrate_prompt">正在听空弦 A4,拉一下…</string>
+    <string name="practice_calibrate_failed">没听清空弦,再拉一次</string>
+    <string name="practice_listen">开始聆听</string>
+    <string name="practice_stop">停止聆听</string>
+    <string name="practice_finger">%1$d指</string>
+    <string name="practice_open">空弦</string>
+</resources>
