@@ -6,50 +6,74 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * 一把位手型表的正确性。
+ * 把位表(一把位 ~ 四把位)的正确性。
  *
- * 关键约定:四个手型的**手型相同** —— 1 指落在空弦上方全音,
- * 之后 +2 / +4 / +5 / +7 个半音。这是初学者最先练的固定手型。
+ * 关键约定:同一把位内,四个弦用的是**同一套手指位置**。
+ * 1 指落在空弦上方某个音程,其余手指按固定手型依次排列。
  */
 public class FingerPositionTest {
 
     private static final double EPS = 0.01;
 
+    /** 各把位的半音偏移(下标 0=空弦,1~4=各指)。 */
+    private static final int[][] EXPECTED_SHAPES = {
+            {0, 2, 4, 5, 7},     // 一把位
+            {0, 4, 6, 7, 9},     // 二把位
+            {0, 5, 7, 9, 11},    // 三把位
+            {0, 7, 9, 10, 12}    // 四把位
+    };
+
     @Test
-    public void 四个手型() {
-        assertEquals(4, FingerPosition.FIRST_POSITION.length);
-        assertEquals("G", FingerPosition.FIRST_POSITION[0].stringName);
-        assertEquals("D", FingerPosition.FIRST_POSITION[1].stringName);
-        assertEquals("A", FingerPosition.FIRST_POSITION[2].stringName);
-        assertEquals("E", FingerPosition.FIRST_POSITION[3].stringName);
+    public void 四个把位() {
+        assertEquals(4, FingerPosition.POSITIONS.length);
+        assertEquals("一把位", FingerPosition.POSITIONS[0].name);
+        assertEquals("二把位", FingerPosition.POSITIONS[1].name);
+        assertEquals("三把位", FingerPosition.POSITIONS[2].name);
+        assertEquals("四把位", FingerPosition.POSITIONS[3].name);
     }
 
     @Test
-    public void 每手型五个音_空弦加四指() {
-        for (FingerPosition.HandShape shape : FingerPosition.FIRST_POSITION) {
-            assertEquals(shape.stringName + " 弦音数不对",
-                    FingerPosition.NOTES_PER_SHAPE, shape.notes.length);
-            assertEquals("第 0 个应是空弦", 0, shape.notes[0].finger);
-            assertEquals("第 4 个应是四指", 4, shape.notes[4].finger);
+    public void 每把位四个手型_按弦排序() {
+        for (FingerPosition.Position pos : FingerPosition.POSITIONS) {
+            assertEquals(pos.name + " 手型数不对",
+                    FingerPosition.STRINGS_PER_POSITION, pos.shapes.length);
+            assertEquals("G", pos.shapes[0].stringName);
+            assertEquals("D", pos.shapes[1].stringName);
+            assertEquals("A", pos.shapes[2].stringName);
+            assertEquals("E", pos.shapes[3].stringName);
         }
     }
 
     @Test
-    public void 四根弦手型完全相同() {
-        // 每个手型的半音偏移序列必须一致 —— 这是"同一套手型"的定义
-        int[] expected = {0, 2, 4, 5, 7};
-        for (FingerPosition.HandShape shape : FingerPosition.FIRST_POSITION) {
-            for (int i = 0; i < expected.length; i++) {
-                assertEquals(shape.stringName + " 弦第 " + i + " 个音偏移不对",
-                        expected[i], shape.notes[i].semitones);
+    public void 每手型五个音_空弦加四指() {
+        for (FingerPosition.Position pos : FingerPosition.POSITIONS) {
+            for (FingerPosition.HandShape shape : pos.shapes) {
+                assertEquals(pos.name + " " + shape.stringName + " 弦音数不对",
+                        FingerPosition.NOTES_PER_SHAPE, shape.notes.length);
+                assertEquals("第 0 个应是空弦", 0, shape.notes[0].finger);
+                assertEquals("第 4 个应是四指", 4, shape.notes[4].finger);
             }
         }
     }
 
     @Test
-    public void A弦手型是用户说的那一组() {
+    public void 同把位内四根弦手型完全相同() {
+        for (int p = 0; p < FingerPosition.POSITIONS.length; p++) {
+            int[] expected = EXPECTED_SHAPES[p];
+            for (FingerPosition.HandShape shape : FingerPosition.POSITIONS[p].shapes) {
+                for (int i = 0; i < expected.length; i++) {
+                    assertEquals(FingerPosition.POSITIONS[p].name + " "
+                                    + shape.stringName + " 弦第 " + i + " 个音偏移不对",
+                            expected[i], shape.notes[i].semitones);
+                }
+            }
+        }
+    }
+
+    @Test
+    public void 一把位A弦手型是用户说的那一组() {
         // 用户原话:A弦,最后一个音是四指 = mi = E
-        FingerPosition.HandShape a = FingerPosition.FIRST_POSITION[2];
+        FingerPosition.HandShape a = FingerPosition.POSITIONS[0].shapes[2];
         assertEquals("A4", a.notes[0].name);
         assertEquals("B4", a.notes[1].name);
         assertEquals("C♯5", a.notes[2].name);
@@ -58,22 +82,25 @@ public class FingerPositionTest {
     }
 
     @Test
-    public void 四根弦的音名正确() {
-        assertEquals("G3", FingerPosition.FIRST_POSITION[0].notes[0].name);
-        assertEquals("D4", FingerPosition.FIRST_POSITION[0].notes[4].name);
-        assertEquals("D4", FingerPosition.FIRST_POSITION[1].notes[0].name);
-        assertEquals("A4", FingerPosition.FIRST_POSITION[1].notes[4].name);
-        assertEquals("E5", FingerPosition.FIRST_POSITION[3].notes[0].name);
-        assertEquals("B5", FingerPosition.FIRST_POSITION[3].notes[4].name);
+    public void 一把位四根弦音名正确() {
+        FingerPosition.Position p1 = FingerPosition.POSITIONS[0];
+        assertEquals("G3", p1.shapes[0].notes[0].name);
+        assertEquals("D4", p1.shapes[0].notes[4].name);
+        assertEquals("D4", p1.shapes[1].notes[0].name);
+        assertEquals("A4", p1.shapes[1].notes[4].name);
+        assertEquals("E5", p1.shapes[3].notes[0].name);
+        assertEquals("B5", p1.shapes[3].notes[4].name);
     }
 
     @Test
     public void 空弦标准频率正确() {
-        // A4=440 基准下的四根空弦
-        assertEquals(196.00, FingerPosition.FIRST_POSITION[0].standardOpenFreq(), 0.01);
-        assertEquals(293.66, FingerPosition.FIRST_POSITION[1].standardOpenFreq(), 0.01);
-        assertEquals(440.00, FingerPosition.FIRST_POSITION[2].standardOpenFreq(), 0.01);
-        assertEquals(659.25, FingerPosition.FIRST_POSITION[3].standardOpenFreq(), 0.01);
+        // 空弦在所有把位都相同 —— 把位不改变空弦
+        for (FingerPosition.Position pos : FingerPosition.POSITIONS) {
+            assertEquals(196.00, pos.shapes[0].standardOpenFreq(), 0.01);
+            assertEquals(293.66, pos.shapes[1].standardOpenFreq(), 0.01);
+            assertEquals(440.00, pos.shapes[2].standardOpenFreq(), 0.01);
+            assertEquals(659.25, pos.shapes[3].standardOpenFreq(), 0.01);
+        }
     }
 
     @Test
@@ -86,7 +113,6 @@ public class FingerPositionTest {
 
     @Test
     public void 音分换算对称() {
-        // +7 半音和 -7 半音应互为相反数
         double up = TunerLogic.centsOff(440.0 * Math.pow(2, 7.0 / 12), 440.0);
         double down = TunerLogic.centsOff(440.0 * Math.pow(2, -7.0 / 12), 440.0);
         assertEquals(700.0, up, 0.1);
@@ -94,13 +120,55 @@ public class FingerPositionTest {
     }
 
     @Test
-    public void 四指音比空弦高七度() {
-        for (FingerPosition.HandShape shape : FingerPosition.FIRST_POSITION) {
+    public void 一把位四指比空弦高五度() {
+        for (FingerPosition.HandShape shape : FingerPosition.POSITIONS[0].shapes) {
             double open = FingerPosition.frequency(440.0, shape.a4Offset);
             double fourth = FingerPosition.frequency(440.0,
                     shape.a4Offset + shape.notes[4].semitones);
             assertEquals(shape.stringName + " 弦四指不是高五度",
                     700.0, TunerLogic.centsOff(fourth, open), 0.1);
+        }
+    }
+
+    @Test
+    public void 音名换算正确() {
+        assertEquals("A4", FingerPosition.noteName(69));
+        assertEquals("C4", FingerPosition.noteName(60));
+        assertEquals("E6", FingerPosition.noteName(88));
+        assertEquals("G3", FingerPosition.noteName(55));
+        assertEquals("C♯5", FingerPosition.noteName(73));
+    }
+
+    @Test
+    public void 全部八十个音的最高频率在识别范围内() {
+        // 四把位 E 弦四指 = E6 = 1318.5Hz,识别上限必须高于它
+        double max = 0;
+        for (FingerPosition.Position pos : FingerPosition.POSITIONS) {
+            for (FingerPosition.HandShape shape : pos.shapes) {
+                for (FingerPosition.Note note : shape.notes) {
+                    double hz = FingerPosition.frequency(440.0, shape.a4Offset + note.semitones);
+                    if (hz > max) {
+                        max = hz;
+                    }
+                }
+            }
+        }
+        assertEquals("最高音应是 E6 = 1318.5Hz", 1318.51, max, 0.1);
+        assertTrue("最高音必须低于 YIN 识别上限 1400Hz", max < 1400.0);
+        assertTrue("最高音常量应与实际计算一致",
+                Math.abs(max - FingerPosition.HIGHEST_FREQ) < 0.1);
+    }
+
+    @Test
+    public void 各把位音阶递增_不重复() {
+        // 同一根弦上,把位越高音越高
+        for (FingerPosition.HandShape shape : FingerPosition.POSITIONS[0].shapes) {
+            for (int p = 1; p < FingerPosition.POSITIONS.length; p++) {
+                FingerPosition.HandShape higher = FingerPosition.POSITIONS[p].shapes[2];
+                assertTrue("把位升高后 1 指应更高",
+                        FingerPosition.POSITIONS[p].shapes[2].notes[1].semitones
+                                > FingerPosition.POSITIONS[p - 1].shapes[2].notes[1].semitones);
+            }
         }
     }
 }

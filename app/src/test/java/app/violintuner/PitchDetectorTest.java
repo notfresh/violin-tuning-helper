@@ -10,72 +10,25 @@ import org.junit.Test;
  *
  * 关键覆盖点:**小提琴是泛音丰富的**,不能只测纯正弦波 ——
  * 曾经只测纯正弦,结果真机上泛音可能把算法带到二倍频。
+ *
+ * 注意:这里用的是生产代码 {@link Yin},不是另抄一份 ——
+ * 之前测试里抄了一份 YIN,lag 常量还是旧的 1100Hz 范围,
+ * 改识别上限时测试根本不会报警。
  */
 public class PitchDetectorTest {
 
     private static final int SR = 44100;
     private static final int FRAME = 2048;
-    private static final int MAX_LAG = 620;
-    private static final int MIN_LAG = 40;
+    private static final double MIN_FREQ = 71.0;
+    private static final double MAX_FREQ = 1400.0;
 
-    /** 和 PitchDetector.estimate 同一套实现(仅测试用)。 */
+    /** 和生产代码完全一致的 YIN 实例。 */
+    private static Yin yin() {
+        return new Yin(FRAME, SR, MIN_FREQ, MAX_FREQ);
+    }
+
     private static double estimate(float[] x) {
-        float[] diff = new float[MAX_LAG + 1];
-        for (int tau = 1; tau <= MAX_LAG; tau++) {
-            double sum = 0;
-            int limit = FRAME - tau;
-            for (int j = 0; j < limit; j++) {
-                double d = x[j] - x[j + tau];
-                sum += d * d;
-            }
-            diff[tau] = (float) sum;
-        }
-        diff[0] = 1f;
-        double running = 0;
-        for (int tau = 1; tau <= MAX_LAG; tau++) {
-            running += diff[tau];
-            diff[tau] = (float) (diff[tau] * tau / running);
-        }
-        int tauEstimate = -1;
-        for (int tau = 2; tau < MAX_LAG; tau++) {
-            if (diff[tau] < 0.15f) {
-                while (tau + 1 < MAX_LAG && diff[tau + 1] < diff[tau]) {
-                    tau++;
-                }
-                tauEstimate = tau;
-                break;
-            }
-        }
-        if (tauEstimate < 0) {
-            float min = Float.MAX_VALUE;
-            int minIndex = -1;
-            for (int tau = 2; tau < MAX_LAG; tau++) {
-                if (diff[tau] < min) {
-                    min = diff[tau];
-                    minIndex = tau;
-                }
-            }
-            if (minIndex < 0 || min > 0.6f) {
-                return -1;
-            }
-            tauEstimate = minIndex;
-        }
-        double betterTau = tauEstimate;
-        int left = Math.max(1, tauEstimate - 1);
-        int right = Math.min(MAX_LAG, tauEstimate + 1);
-        if (left != tauEstimate && right != tauEstimate) {
-            double s0 = diff[left];
-            double s1 = diff[tauEstimate];
-            double s2 = diff[right];
-            double denom = 2 * (2 * s1 - s2 - s0);
-            if (denom != 0) {
-                betterTau = tauEstimate + (s2 - s0) / denom;
-            }
-        }
-        if (betterTau < MIN_LAG) {
-            return -1;
-        }
-        return SR / betterTau;
+        return yin().estimate(x);
     }
 
     private static float[] sine(double freq, int n) {
@@ -182,6 +135,68 @@ public class PitchDetectorTest {
             double detected = estimate(violin(t, harmonics, 0, 3));
             assertTrue("target=" + t + " detected=" + detected,
                     Math.abs(detected - t) < 2.0);
+        }
+    }
+
+    // ---- 把位扩展的关键覆盖:80 个音全部要能识别 ----
+
+    @Test
+    public void 识别上限覆盖四把位最高音() {
+        Yin y = yin();
+        assertTrue("识别上限必须高于 E6=1318.5Hz,实际=" + y.maxFreq(),
+                y.maxFreq() > 1318.5);
+    }
+
+    @Test
+    public void 全部八十个音都能识别且误差够小() {
+        double[] harmonics = {1.0, 0.6, 0.45, 0.3, 0.2, 0.12, 0.08, 0.05};
+        Yin y = yin();
+        int checked = 0;
+        double worstCents = 0;
+        String worstInfo = "";
+        for (FingerPosition.Position pos : FingerPosition.POSITIONS) {
+            for (FingerPosition.HandShape shape : pos.shapes) {
+                for (FingerPosition.Note note : shape.notes) {
+                    double target = FingerPosition.frequency(440.0,
+                            shape.a4Offset + note.semitones);
+                    double detected = y.estimate(violin(target, harmonics, 0, 11));
+                    assertTrue(pos.name + " " + shape.stringName + " "
+                                    + note.name + " 识别失败(detected=" + detected + ")",
+                            detected > 0);
+                    double cents = TunerLogic.centsOff(detected, target);
+                    if (Math.abs(cents) > Math.abs(worstCents)) {
+                        worstCents = cents;
+                        worstInfo = pos.name + " " + shape.stringName + " " + note.name;
+                    }
+                    checked++;
+                }
+            }
+        }
+        assertEquals("应检查 80 个音", 80, checked);
+        assertTrue("最大误差 " + worstCents + " 音分 @ " + worstInfo
+                        + " (需 < 5 音分)",
+                Math.abs(worstCents) < 5.0);
+    }
+
+    @Test
+    public void 全部八十个音加环境底噪仍能识别() {
+        double[] harmonics = {1.0, 0.6, 0.45, 0.3, 0.2, 0.12, 0.08, 0.05};
+        Yin y = yin();
+        for (FingerPosition.Position pos : FingerPosition.POSITIONS) {
+            for (FingerPosition.HandShape shape : pos.shapes) {
+                for (FingerPosition.Note note : shape.notes) {
+                    double target = FingerPosition.frequency(440.0,
+                            shape.a4Offset + note.semitones);
+                    double detected = y.estimate(violin(target, harmonics, 0.01, 13));
+                    assertTrue(pos.name + " " + shape.stringName + " "
+                                    + note.name + " 有底噪时识别失败(detected=" + detected + ")",
+                            detected > 0);
+                    double cents = TunerLogic.centsOff(detected, target);
+                    assertTrue(pos.name + " " + shape.stringName + " " + note.name
+                                    + " 误差 " + cents + " 音分过大",
+                            Math.abs(cents) < 5.0);
+                }
+            }
         }
     }
 }

@@ -73,7 +73,7 @@ public class MainScreenTest {
         // 动态生成网格,和 PracticeActivity 里一样
         LinearLayout container = root.findViewById(R.id.shapes_container);
         container.removeAllViews();
-        for (FingerPosition.HandShape shape : FingerPosition.FIRST_POSITION) {
+        for (FingerPosition.HandShape shape : FingerPosition.POSITIONS[0].shapes) {
             TextView label = new TextView(root.getContext());
             label.setText(shape.stringName + " 弦");
             label.setTextSize(13f);
@@ -98,6 +98,51 @@ public class MainScreenTest {
             }
             container.addView(row);
         }
+        // 一把位选中
+        ((Button) root.findViewById(R.id.btn_pos_1)).setSelected(true);
+        paparazzi.snapshot(root);
+    }
+
+    /** 练习模式:四把位选中状态 + 该把位的网格。 */
+    @Test
+    public void practice_fourth_position() {
+        View root = paparazzi.inflate(R.layout.activity_practice);
+        ((TextView) root.findViewById(R.id.note_display)).setText("E6");
+        ((TextView) root.findViewById(R.id.target_freq)).setText("标准频率 1318.5 Hz");
+        ((TextView) root.findViewById(R.id.status)).setText("音准已调好 ✓");
+        ((TextView) root.findViewById(R.id.detected_freq)).setText("检测频率 1318.9 Hz");
+        ((TextView) root.findViewById(R.id.calib_status)).setText("已设置 A4 = 441.0 Hz");
+        ((TunerGaugeView) root.findViewById(R.id.gauge)).setCents(0f, true);
+
+        LinearLayout container = root.findViewById(R.id.shapes_container);
+        container.removeAllViews();
+        for (FingerPosition.HandShape shape : FingerPosition.POSITIONS[3].shapes) {
+            TextView label = new TextView(root.getContext());
+            label.setText(shape.stringName + " 弦");
+            label.setTextSize(13f);
+            container.addView(label);
+
+            LinearLayout row = new LinearLayout(root.getContext());
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (FingerPosition.Note note : shape.notes) {
+                Button b = new Button(root.getContext());
+                b.setText(note.name);
+                b.setTextSize(13f);
+                b.setAllCaps(false);
+                b.setBackgroundResource(R.drawable.bg_practice_note);
+                b.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+                b.setGravity(Gravity.CENTER);
+                b.setPadding(0, 0, 0, 0);
+                b.setMinHeight(0);
+                b.setMinWidth(0);
+                b.setSelected("E6".equals(note.name));
+                row.addView(b, new LinearLayout.LayoutParams(
+                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            }
+            container.addView(row);
+        }
+        // 四把位选中
+        ((Button) root.findViewById(R.id.btn_pos_4)).setSelected(true);
         paparazzi.snapshot(root);
     }
 }

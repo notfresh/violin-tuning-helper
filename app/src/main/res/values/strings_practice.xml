@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="practice_title">音准练习 · 一把位</string>
+    <string name="practice_title">音准练习 · 把位手型</string>
+
+    <!-- 把位 -->
+    <string name="position_1">一把位</string>
+    <string name="position_2">二把位</string>
+    <string name="position_3">三把位</string>
+    <string name="position_4">四把位</string>
 
     <!-- 基准设置:手动输入为主,拉弦实测为辅 -->
     <string name="practice_a4_label">A4 基准</string>

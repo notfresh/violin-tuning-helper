@@ -19,7 +19,7 @@ public class PracticeCalibrationTest {
         PracticeCalibration cal = new PracticeCalibration();
         assertFalse(cal.isCalibrated());
         assertEquals(440.0, cal.a4(), EPS);
-        assertEquals(659.25, cal.reference(FingerPosition.FIRST_POSITION[3], 0), 0.01);
+        assertEquals(659.25, cal.reference(FingerPosition.POSITIONS[0].shapes[3], 0), 0.01);
     }
 
     @Test
@@ -29,7 +29,7 @@ public class PracticeCalibrationTest {
         cal.calibrate(437.0, 0);
         assertTrue(cal.isCalibrated());
         assertEquals(437.0, cal.a4(), EPS);
-        assertEquals(437.0, cal.reference(FingerPosition.FIRST_POSITION[2], 0), EPS);
+        assertEquals(437.0, cal.reference(FingerPosition.POSITIONS[0].shapes[2], 0), EPS);
     }
 
     @Test
@@ -38,10 +38,10 @@ public class PracticeCalibrationTest {
         cal.calibrate(437.0, 0);
         // E 弦空弦应 = 437 * 2^(7/12)
         double expected = 437.0 * Math.pow(2, 7.0 / 12.0);
-        assertEquals(expected, cal.reference(FingerPosition.FIRST_POSITION[3], 0), 0.01);
+        assertEquals(expected, cal.reference(FingerPosition.POSITIONS[0].shapes[3], 0), 0.01);
         // G 弦空弦应 = 437 * 2^(-14/12)
         double expectedG = 437.0 * Math.pow(2, -14.0 / 12.0);
-        assertEquals(expectedG, cal.reference(FingerPosition.FIRST_POSITION[0], 0), 0.01);
+        assertEquals(expectedG, cal.reference(FingerPosition.POSITIONS[0].shapes[0], 0), 0.01);
     }
 
     @Test
@@ -49,7 +49,7 @@ public class PracticeCalibrationTest {
         // 校准只改整体基准,不改变手型内部的音程关系
         PracticeCalibration cal = new PracticeCalibration();
         cal.calibrate(437.0, 0);
-        FingerPosition.HandShape a = FingerPosition.FIRST_POSITION[2];
+        FingerPosition.HandShape a = FingerPosition.POSITIONS[0].shapes[2];
         double open = cal.reference(a, 0);
         double fourth = cal.reference(a, 4);
         assertEquals(700.0, TunerLogic.centsOff(fourth, open), 0.1);
@@ -111,7 +111,7 @@ public class PracticeCalibrationTest {
         // 校准到 437 之后,拉 437Hz 应该判定为"准"
         PracticeCalibration cal = new PracticeCalibration();
         cal.calibrate(437.0, 0);
-        double reference = cal.reference(FingerPosition.FIRST_POSITION[2], 0);
+        double reference = cal.reference(FingerPosition.POSITIONS[0].shapes[2], 0);
         double cents = TunerLogic.centsOff(437.0, reference);
         assertEquals(0.0, cents, 0.1);
         assertEquals(TunerLogic.Verdict.IN_TUNE, TunerLogic.verdict(cents));
@@ -133,10 +133,10 @@ public class PracticeCalibrationTest {
         PracticeCalibration cal = new PracticeCalibration();
         cal.setManualA4(441.5);
         // A 弦空弦 = 441.5
-        assertEquals(441.5, cal.reference(FingerPosition.FIRST_POSITION[2], 0), EPS);
+        assertEquals(441.5, cal.reference(FingerPosition.POSITIONS[0].shapes[2], 0), EPS);
         // E 弦空弦 = 441.5 * 2^(7/12)
         double expectedE = 441.5 * Math.pow(2, 7.0 / 12.0);
-        assertEquals(expectedE, cal.reference(FingerPosition.FIRST_POSITION[3], 0), 0.01);
+        assertEquals(expectedE, cal.reference(FingerPosition.POSITIONS[0].shapes[3], 0), 0.01);
     }
 
     @Test

@@ -29,8 +29,8 @@ public final class PitchDetector {
     private static final int FRAME = 2048;
     /** 最低识别频率约 71Hz(G3 是 196Hz,余量充足)。 */
     private static final double MIN_FREQ = 71.0;
-    /** 最高识别频率约 1100Hz。 */
-    private static final double MAX_FREQ = 1100.0;
+    /** 最高识别频率。需覆盖四把位 E 弦四指 E6 = 1318.5Hz。 */
+    private static final double MAX_FREQ = 1400.0;
     /** YIN 绝对阈值,越小越严格。 */
     private static final float THRESHOLD = 0.15f;
     /**
@@ -97,11 +97,9 @@ public final class PitchDetector {
             }
 
             int sr = sampleRate;
-            int minLag = Math.max(2, (int) (sr / MAX_FREQ));
-            int maxLag = Math.min((int) (sr / MIN_FREQ), FRAME / 2);
+            Yin yin = new Yin(FRAME, sr, MIN_FREQ, MAX_FREQ);
             short[] raw = new short[FRAME * 2];
             float[] frame = new float[FRAME];
-            float[] diff = new float[maxLag + 1];
             int have = 0;
 
             while (running) {
@@ -128,7 +126,7 @@ public final class PitchDetector {
                     if (rms < SILENCE_RMS) {
                         listener.onPitch(0, rms, true);
                     } else {
-                        double freq = estimate(frame, diff, sr, minLag, maxLag);
+                        double freq = yin.estimate(frame);
                         listener.onPitch(freq, rms, freq <= 0);
                     }
                 }
@@ -188,69 +186,6 @@ public final class PitchDetector {
             sum += (double) v * v;
         }
         return Math.sqrt(sum / x.length);
-    }
-
-    /** YIN:差分函数 → 归一化 → 绝对阈值取谷 → 抛物线插值。 */
-    private static double estimate(float[] x, float[] diff, int sr, int minLag, int maxLag) {
-        for (int tau = 1; tau <= maxLag; tau++) {
-            double sum = 0;
-            int limit = FRAME - tau;
-            for (int j = 0; j < limit; j++) {
-                double d = x[j] - x[j + tau];
-                sum += d * d;
-            }
-            diff[tau] = (float) sum;
-        }
-
-        diff[0] = 1f;
-        double running = 0;
-        for (int tau = 1; tau <= maxLag; tau++) {
-            running += diff[tau];
-            diff[tau] = (float) (diff[tau] * tau / running);
-        }
-
-        int tauEstimate = -1;
-        for (int tau = 2; tau < maxLag; tau++) {
-            if (diff[tau] < THRESHOLD) {
-                while (tau + 1 < maxLag && diff[tau + 1] < diff[tau]) {
-                    tau++;
-                }
-                tauEstimate = tau;
-                break;
-            }
-        }
-        if (tauEstimate < 0) {
-            float min = Float.MAX_VALUE;
-            int minIndex = -1;
-            for (int tau = 2; tau < maxLag; tau++) {
-                if (diff[tau] < min) {
-                    min = diff[tau];
-                    minIndex = tau;
-                }
-            }
-            if (minIndex < 0 || min > 0.6f) {
-                return -1;
-            }
-            tauEstimate = minIndex;
-        }
-
-        double betterTau = tauEstimate;
-        int left = Math.max(1, tauEstimate - 1);
-        int right = Math.min(maxLag, tauEstimate + 1);
-        if (left != tauEstimate && right != tauEstimate) {
-            double s0 = diff[left];
-            double s1 = diff[tauEstimate];
-            double s2 = diff[right];
-            double denom = 2 * (2 * s1 - s2 - s0);
-            if (denom != 0) {
-                betterTau = tauEstimate + (s2 - s0) / denom;
-            }
-        }
-
-        if (betterTau < minLag) {
-            return -1;
-        }
-        return sr / betterTau;
     }
 
     /** 把 RMS 映射到 0~1 的电平(对数刻度),供界面画电平条。 */
