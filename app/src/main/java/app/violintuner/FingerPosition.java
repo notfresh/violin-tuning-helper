@@ -56,6 +56,58 @@ public final class FingerPosition {
         public double standardOpenFreq() {
             return 440.0 * Math.pow(2, a4Offset / 12.0);
         }
+
+        /**
+         * 手指之间的关系(指距),如 "全音·全音·半音·全音"。
+         *
+         * 这才是"手型"的本质 —— 和哪根弦无关,和音名也无关。
+         * 同一把位里四根弦的手型相同,但落在不同弦上,
+         * 因为升降号不同,音名各不相同。
+         */
+        public String intervalPattern() {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 1; i < notes.length; i++) {
+                if (sb.length() > 0) {
+                    sb.append('·');
+                }
+                sb.append(intervalName(notes[i].semitones - notes[i - 1].semitones));
+            }
+            return sb.toString();
+        }
+
+        /** 手指标签:空弦 / 1指 / 2指 / 3指 / 4指。 */
+        public String fingerLabel(int noteIndex) {
+            return noteIndex == 0 ? "空弦" : (noteIndex + "指");
+        }
+
+        /**
+         * 这个手型里带升号/降号的音。
+         *
+         * 这正是四根弦手型之所以**看起来一样但实际不同**的原因:
+         * 手指关系完全一致,但落在不同弦上,有的音需要升号,
+         * 手就要多伸一点 —— 所以要分开练。
+         *
+         * 例:一把位 G 弦无升降号,D 弦 F♯,A 弦 C♯,E 弦 F♯ G♯。
+         */
+        public String accidentalSummary() {
+            StringBuilder sb = new StringBuilder();
+            for (Note note : notes) {
+                if (note.name.indexOf('♯') < 0 && note.name.indexOf('♭') < 0) {
+                    continue;
+                }
+                if (sb.length() > 0) {
+                    sb.append(' ');
+                }
+                // 只取音名部分(去掉八度数字)
+                sb.append(note.name.replaceAll("[0-9]", ""));
+            }
+            return sb.length() == 0 ? "无升降号" : sb.toString();
+        }
+
+        /** 这个手型是否含升降号。 */
+        public boolean hasAccidentals() {
+            return !"无升降号".equals(accidentalSummary());
+        }
     }
 
     /** 一个把位 = 4 个手型。 */
@@ -129,6 +181,25 @@ public final class FingerPosition {
         int pitch = midi % 12;
         int octave = midi / 12 - 1;
         return NOTE_NAMES[pitch] + octave;
+    }
+
+    /** 半音数转中文音程名。 */
+    public static String intervalName(int semitones) {
+        switch (semitones) {
+            case 1: return "半音";
+            case 2: return "全音";
+            case 3: return "小三度";
+            case 4: return "大三度";
+            case 5: return "纯四度";
+            case 6: return "三全音";
+            case 7: return "纯五度";
+            case 8: return "小六度";
+            case 9: return "大六度";
+            case 10: return "小七度";
+            case 11: return "大七度";
+            case 12: return "八度";
+            default: return semitones + "半音";
+        }
     }
 
     /** 相对某基准频率,某半音偏移对应的频率。 */

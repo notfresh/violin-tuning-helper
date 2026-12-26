@@ -227,6 +227,24 @@
             android:includeFontPadding="false" />
     </LinearLayout>
 
+    <!-- 手型:同一把位里四根弦的手指关系相同,整体显示一次 -->
+    <TextView
+        android:id="@+id/shape_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="12sp"
+        android:textColor="@color/text_secondary"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="3dp" />
+
+    <!-- 4 个手型按钮:弦名 + 升降号(手型之所以分开练的原因) -->
+    <LinearLayout
+        android:id="@+id/shape_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginBottom="2dp" />
+
     <!-- 四个手型 × 5 个音 -->
     <ScrollView
         android:layout_width="match_parent"

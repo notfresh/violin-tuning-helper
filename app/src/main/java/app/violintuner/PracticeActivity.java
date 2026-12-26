@@ -69,6 +69,7 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
         levelMeter = findViewById(R.id.level_meter);
 
         detector = new PitchDetector(this);
+        buildShapeChips();
         buildShapeGrid();
 
         calibrateBtn.setOnClickListener(new View.OnClickListener() {
@@ -177,6 +178,72 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
     /** 当前把位索引。 */
     private int positionIndex = 0;
 
+    /** 手型选择按钮(4 个)。 */
+    private Button[] shapeButtons = new Button[FingerPosition.STRINGS_PER_POSITION];
+
+    /**
+     * 生成手型选择按钮 —— 4 个手型,每个显示弦名 + 升降号。
+     *
+     * 手指关系(指距)在同一把位里四根弦是**完全相同**的,
+     * 所以整体显示一次(见 shape_title),不在每个按钮里重复。
+     *
+     * 四个手型之所以要分开练,正是因为落在不同弦上时**升降号不同** ——
+     * 有的手要伸得更开,手指关系一样但手型感觉不同。
+     */
+    private void buildShapeChips() {
+        LinearLayout row = findViewById(R.id.shape_row);
+        row.removeAllViews();
+
+        FingerPosition.Position pos = FingerPosition.POSITIONS[positionIndex];
+
+        // 顶部一行:这个把位的手指关系(四根弦共用)
+        TextView title = findViewById(R.id.shape_title);
+        title.setText(getString(R.string.practice_shape_title,
+                pos.shapes[0].intervalPattern()));
+
+        for (int s = 0; s < pos.shapes.length; s++) {
+            final FingerPosition.HandShape shape = pos.shapes[s];
+            final int shapeIndex = s;
+
+            Button b = new Button(this);
+            b.setText(shape.stringName + "\n" + shape.accidentalSummary());
+            b.setTextSize(12f);
+            b.setBackgroundResource(R.drawable.bg_position_button);
+            b.setAllCaps(false);
+            b.setStateListAnimator(null);
+            b.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+            b.setGravity(Gravity.CENTER);
+            b.setPadding(0, dp(4), 0, dp(4));
+            b.setMinHeight(0);
+            b.setMinWidth(0);
+            b.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    selectShape(shapeIndex);
+                }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.setMargins(dp(2), 0, dp(2), 0);
+            row.addView(b, lp);
+            shapeButtons[s] = b;
+        }
+        updateShapeChips();
+    }
+
+    /** 更新手型按钮的选中状态。 */
+    private void updateShapeChips() {
+        for (int s = 0; s < shapeButtons.length; s++) {
+            if (shapeButtons[s] == null) {
+                continue;
+            }
+            boolean on = selectedShape != null
+                    && FingerPosition.POSITIONS[positionIndex].shapes[s].stringName
+                    .equals(selectedShape.stringName);
+            shapeButtons[s].setSelected(on);
+        }
+    }
+
     /** 动态生成 4 手型 × 5 音的按钮网格。 */
     private void buildShapeGrid() {
         LinearLayout container = findViewById(R.id.shapes_container);
@@ -187,12 +254,21 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
             final FingerPosition.HandShape shape = pos.shapes[s];
             final int shapeIndex = s;
 
-            // 弦名标题
+            // 弦名标题 —— 后面标出这个手型带的升降号
             TextView label = new TextView(this);
-            label.setText(shape.stringName + " 弦");
+            label.setText(shape.stringName + " 弦   " + shape.accidentalSummary());
             label.setTextSize(13f);
             label.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
             label.setPadding(0, dp(10), 0, dp(4));
+            // 手型标题做成可点的:点一下选中这个手型
+            label.setClickable(true);
+            label.setFocusable(true);
+            label.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    selectShape(shapeIndex);
+                }
+            });
             container.addView(label);
 
             LinearLayout row = new LinearLayout(this);
@@ -227,14 +303,42 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
         }
     }
 
+    /**
+     * 选中一个手型(某根弦),但不指定具体音。
+     *
+     * 用途:用户想先定"练哪根弦的手型",再挑音。
+     * 选中后整行的音按钮高亮一圈,显示区显示弦名,提示去点具体的音。
+     */
+    private void selectShape(int shapeIndex) {
+        FingerPosition.HandShape shape = FingerPosition.POSITIONS[positionIndex].shapes[shapeIndex];
+        selectedShape = shape;
+        selectedIndex = -1;   // 还没选具体的音
+        highlightSelected();
+        updateShapeChips();
+
+        noteDisplay.setText(shape.stringName + " 弦");
+        targetFreqText.setText(getString(R.string.practice_pick_finger,
+                shape.stringName + " 弦 · " + shape.accidentalSummary()));
+        gauge.setCents(0f, false);
+        statusText.setText(R.string.practice_pick_note);
+        statusText.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        detectedFreqText.setText("");
+
+        if (!listening) {
+            startListeningIfNeeded();
+        }
+    }
+
     /** 选中要练的音。 */
     private void selectTarget(int shapeIndex, int noteIndex) {
         selectedShape = FingerPosition.POSITIONS[positionIndex].shapes[shapeIndex];
         selectedIndex = noteIndex;
         highlightSelected();
+        updateShapeChips();
 
         noteDisplay.setText(selectedShape.notes[noteIndex].name);
-        targetFreqText.setText(getString(R.string.target_freq,
+        targetFreqText.setText(getString(R.string.target_freq_with_string,
+                selectedShape.stringName + " 弦",
                 TunerLogic.formatHz(calibration.reference(selectedShape, noteIndex))));
         gauge.setCents(0f, false);
         statusText.setText(R.string.status_listening);
@@ -250,10 +354,12 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
     private void highlightSelected() {
         FingerPosition.Position pos = FingerPosition.POSITIONS[positionIndex];
         for (int s = 0; s < noteButtons.length; s++) {
+            boolean sameShape = selectedShape != null
+                    && pos.shapes[s].stringName.equals(selectedShape.stringName);
             for (int n = 0; n < noteButtons[s].length; n++) {
-                noteButtons[s][n].setSelected(selectedShape != null
-                        && pos.shapes[s].stringName.equals(selectedShape.stringName)
-                        && n == selectedIndex);
+                // 选了整个手型时,整行都亮;选了具体音时只亮那个音
+                noteButtons[s][n].setSelected(sameShape
+                        && (selectedIndex < 0 || n == selectedIndex));
             }
         }
     }
@@ -270,6 +376,7 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
         int keepFinger = selectedIndex;
 
         positionIndex = newIndex;
+        buildShapeChips();
         buildShapeGrid();
         updatePositionButtons();
 
@@ -278,7 +385,12 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
             FingerPosition.Position pos = FingerPosition.POSITIONS[positionIndex];
             for (int s = 0; s < pos.shapes.length; s++) {
                 if (pos.shapes[s].stringName.equals(keepString)) {
-                    selectTarget(s, Math.min(keepFinger, pos.shapes[s].notes.length - 1));
+                    if (keepFinger < 0) {
+                        // 之前只选了手型,继续只选手型
+                        selectShape(s);
+                    } else {
+                        selectTarget(s, Math.min(keepFinger, pos.shapes[s].notes.length - 1));
+                    }
                     return;
                 }
             }
@@ -350,8 +462,14 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
 
                 if (calibrating) {
                     handleCalibration(frequencyHz);
-                } else if (selectedShape != null) {
+                } else if (selectedShape != null && selectedIndex >= 0) {
                     handlePractice(frequencyHz);
+                } else if (selectedShape != null) {
+                    // 只选了手型还没选具体音:显示检测频率,提示去点音
+                    statusText.setText(R.string.practice_pick_note);
+                    statusText.setTextColor(ContextCompat.getColor(PracticeActivity.this,
+                            R.color.text_secondary));
+                    gauge.setCents(0f, false);
                 }
             }
         });

@@ -70,12 +70,34 @@ public class MainScreenTest {
         ((TextView) root.findViewById(R.id.calib_status)).setText("已校准 A4 = 440.0 Hz");
         ((TunerGaugeView) root.findViewById(R.id.gauge)).setCents(-12f, false);
 
-        // 动态生成网格,和 PracticeActivity 里一样
+        // 动态生成手型按钮和网格,和 PracticeActivity 里一样
+        FingerPosition.Position pos = FingerPosition.POSITIONS[0];
+        ((TextView) root.findViewById(R.id.shape_title)).setText(
+                "手型:手指之间的关系 " + pos.shapes[0].intervalPattern() + "(四根弦相同)· 下面按升降号选");
+        LinearLayout chipRow = root.findViewById(R.id.shape_row);
+        chipRow.removeAllViews();
+        for (int s = 0; s < pos.shapes.length; s++) {
+            FingerPosition.HandShape shape = pos.shapes[s];
+            Button chip = new Button(root.getContext());
+            chip.setText(shape.stringName + "\n" + shape.accidentalSummary());
+            chip.setTextSize(12f);
+            chip.setAllCaps(false);
+            chip.setBackgroundResource(R.drawable.bg_position_button);
+            chip.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(0, 4, 0, 4);
+            chip.setMinHeight(0);
+            chip.setMinWidth(0);
+            chip.setSelected(s == 2);
+            chipRow.addView(chip, new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        }
+
         LinearLayout container = root.findViewById(R.id.shapes_container);
         container.removeAllViews();
         for (FingerPosition.HandShape shape : FingerPosition.POSITIONS[0].shapes) {
             TextView label = new TextView(root.getContext());
-            label.setText(shape.stringName + " 弦");
+            label.setText(shape.stringName + " 弦   " + shape.accidentalSummary());
             label.setTextSize(13f);
             container.addView(label);
 

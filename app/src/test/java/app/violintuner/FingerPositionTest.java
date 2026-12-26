@@ -1,6 +1,7 @@
 package app.violintuner;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -170,5 +171,80 @@ public class FingerPositionTest {
                                 > FingerPosition.POSITIONS[p - 1].shapes[2].notes[1].semitones);
             }
         }
+    }
+
+    // ---- 手型:手指之间的关系(指距) ----
+
+    @Test
+    public void 一把位四根弦手型关系完全相同() {
+        // 用户原话:"手型就是几个手指头的关系"
+        String g = FingerPosition.POSITIONS[0].shapes[0].intervalPattern();
+        for (int s = 1; s < FingerPosition.POSITIONS[0].shapes.length; s++) {
+            assertEquals("一把位内四根弦的手型关系应相同",
+                    g, FingerPosition.POSITIONS[0].shapes[s].intervalPattern());
+        }
+        assertEquals("全音·全音·半音·全音", g);
+    }
+
+    @Test
+    public void 各把位手型关系正确() {
+        assertEquals("全音·全音·半音·全音",
+                FingerPosition.POSITIONS[0].shapes[0].intervalPattern());
+        assertEquals("大三度·全音·半音·全音",
+                FingerPosition.POSITIONS[1].shapes[0].intervalPattern());
+        assertEquals("纯四度·全音·全音·全音",
+                FingerPosition.POSITIONS[2].shapes[0].intervalPattern());
+        assertEquals("纯五度·全音·半音·全音",
+                FingerPosition.POSITIONS[3].shapes[0].intervalPattern());
+    }
+
+    @Test
+    public void 同一把位所有弦手型关系都一样() {
+        // 每个把位内,四根弦的手型(指距)完全相同
+        for (FingerPosition.Position pos : FingerPosition.POSITIONS) {
+            String first = pos.shapes[0].intervalPattern();
+            for (int s = 1; s < pos.shapes.length; s++) {
+                assertEquals(pos.name + " 内手型应一致",
+                        first, pos.shapes[s].intervalPattern());
+            }
+        }
+    }
+
+    @Test
+    public void 升降号各不相同_所以要分开练() {
+        // 一把位:G 弦无升降号,D 弦 F♯,A 弦 C♯,E 弦 F♯ G♯
+        FingerPosition.Position p1 = FingerPosition.POSITIONS[0];
+        assertEquals("无升降号", p1.shapes[0].accidentalSummary());
+        assertEquals("F♯", p1.shapes[1].accidentalSummary());
+        assertEquals("C♯", p1.shapes[2].accidentalSummary());
+        assertEquals("F♯ G♯", p1.shapes[3].accidentalSummary());
+    }
+
+    @Test
+    public void 含升降号的手型被正确标记() {
+        FingerPosition.Position p1 = FingerPosition.POSITIONS[0];
+        assertFalse(p1.shapes[0].hasAccidentals());
+        assertTrue(p1.shapes[1].hasAccidentals());
+        assertTrue(p1.shapes[2].hasAccidentals());
+        assertTrue(p1.shapes[3].hasAccidentals());
+    }
+
+    @Test
+    public void 音程名换算正确() {
+        assertEquals("半音", FingerPosition.intervalName(1));
+        assertEquals("全音", FingerPosition.intervalName(2));
+        assertEquals("小三度", FingerPosition.intervalName(3));
+        assertEquals("大三度", FingerPosition.intervalName(4));
+        assertEquals("纯四度", FingerPosition.intervalName(5));
+        assertEquals("纯五度", FingerPosition.intervalName(7));
+        assertEquals("八度", FingerPosition.intervalName(12));
+    }
+
+    @Test
+    public void 手指标签正确() {
+        FingerPosition.HandShape a = FingerPosition.POSITIONS[0].shapes[2];
+        assertEquals("空弦", a.fingerLabel(0));
+        assertEquals("1指", a.fingerLabel(1));
+        assertEquals("4指", a.fingerLabel(4));
     }
 }

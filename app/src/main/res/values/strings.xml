@@ -21,6 +21,7 @@
     <!-- 频率 -->
     <string name="detected_freq">检测频率 %1$s Hz</string>
     <string name="target_freq">标准频率 %1$s Hz</string>
+    <string name="target_freq_with_string">%1$s · 标准频率 %2$s Hz</string>
 
     <!-- 提示 -->
     <string name="suggest_switch">听起来像 %1$s,点对应按钮切换</string>
