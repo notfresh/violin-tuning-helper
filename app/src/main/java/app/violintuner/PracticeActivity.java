@@ -196,10 +196,10 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
 
         FingerPosition.Position pos = FingerPosition.POSITIONS[positionIndex];
 
-        // 顶部一行:这个把位的手指关系(四根弦共用)
+        // 顶部一行:这个把位的手指关系 + 哪个指头靠(四根弦共用)
         TextView title = findViewById(R.id.shape_title);
         title.setText(getString(R.string.practice_shape_title,
-                pos.shapes[0].intervalPattern()));
+                pos.intervalPattern(), pos.closeFingers()));
 
         for (int s = 0; s < pos.shapes.length; s++) {
             final FingerPosition.HandShape shape = pos.shapes[s];

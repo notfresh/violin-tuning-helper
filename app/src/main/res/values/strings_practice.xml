@@ -15,7 +15,7 @@
     <string name="practice_apply">应用</string>
     <string name="practice_calibrate">拉空弦实测</string>
     <string name="practice_back">返回调音器</string>
-    <string name="practice_shape_title">手型:手指之间的关系 %1$s(四根弦相同)· 下面按升降号选</string>
+    <string name="practice_shape_title">手型 %1$s · %2$s(四根弦相同)· 下面按升降号选</string>
 
     <!-- 状态 -->
     <string name="practice_pick_note">先点下面要练的音,再拉弦</string>

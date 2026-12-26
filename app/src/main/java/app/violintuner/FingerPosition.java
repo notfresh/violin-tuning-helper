@@ -4,20 +4,32 @@ package app.violintuner;
  * 小提琴把位表:每个把位有 4 个手型(对应 4 根弦 G/D/A/E),
  * 每个手型 5 个音(空弦 + 4 指)。
  *
- * 关键结构:**同一把位内,四个弦用的是同一套手指位置** ——
- * 1 指落在空弦上方某个音程,其余手指按固定手型依次排列。
- * 这就是"一把位/二把位/三把位/四把位"的教学内容本身。
+ * <h3>数据是推导出来的,不是手写的</h3>
  *
- * 把位与 1 指位置:
+ * 唯一规则:
+ * <ol>
+ *   <li>每根空弦是它自己那个调的大调音阶第 1 级
+ *       (G 弦 = G 大调,D 弦 = D 大调,A 弦 = A 大调,E 弦 = E 大调)</li>
+ *   <li>把位 = 1 指落在第几级:
+ *       1把位=第2级,2把位=第3级,3把位=第4级,4把位=第5级</li>
+ *   <li>4 个手指依次落在第 d1, d1+1, d1+2, d1+3 级</li>
+ * </ol>
+ *
+ * 大调音阶各级相对第 1 级的半音数:0, 2, 4, 5, 7, 9, 11, 12
+ * —— 其中只有 3 级和 4 级之间是半音(5-4=1),这就是"哪个指头靠"的来源。
+ *
+ * <h3>手型的本质</h3>
+ *
+ * 手型 = <b>手指之间的关系(指距)</b>。同一把位里四根弦的指距完全相同,
+ * 差异全在落在不同弦上时的<b>升降号</b>。
+ *
+ * 哪个指头靠,取决于音阶里唯一的半音落在哪两级之间:
  * <pre>
- *   一把位  1指 = 空弦上方全音   (2 个半音)
- *   二把位  1指 = 空弦上方大三度 (4 个半音)
- *   三把位  1指 = 空弦上方纯四度 (5 个半音)
- *   四把位  1指 = 空弦上方纯五度 (7 个半音)
+ *   1把位 1指在第2级 -> 半音在第3、4级 -> 2指与3指靠
+ *   2把位 1指在第3级 -> 半音在第3、4级 -> 1指与2指靠
+ *   3把位 1指在第4级 -> 全是全音       -> 均匀展开,无靠近
+ *   4把位 1指在第5级 -> 半音在第7、8级 -> 3指与4指靠
  * </pre>
- *
- * 音名由半音偏移算出(不手写音名表 —— 手写 80 个必错)。
- * 升号记法为主,只有 B 用降号(小提琴记谱惯例)。
  */
 public final class FingerPosition {
 
@@ -58,21 +70,44 @@ public final class FingerPosition {
         }
 
         /**
-         * 手指之间的关系(指距),如 "全音·全音·半音·全音"。
+         * 手指之间的间隔(1-2指 / 2-3指 / 3-4指),如 "全音·半音·全音"。
          *
-         * 这才是"手型"的本质 —— 和哪根弦无关,和音名也无关。
-         * 同一把位里四根弦的手型相同,但落在不同弦上,
-         * 因为升降号不同,音名各不相同。
+         * 这是"手型"的本质 —— 和哪根弦无关,和音名也无关。
+         * 不含"空弦→1指"那一段,那不是指头之间的关系。
          */
         public String intervalPattern() {
             StringBuilder sb = new StringBuilder();
-            for (int i = 1; i < notes.length; i++) {
+            for (int i = 1; i < notes.length - 1; i++) {
                 if (sb.length() > 0) {
                     sb.append('·');
                 }
-                sb.append(intervalName(notes[i].semitones - notes[i - 1].semitones));
+                sb.append(intervalName(notes[i + 1].semitones - notes[i].semitones));
             }
             return sb.toString();
+        }
+
+        /**
+         * 哪个指头靠在一起(半音的那一对)。
+         *
+         * 返回如 "2指与3指靠";三把位这种全是全音的返回 "四指均匀展开"。
+         */
+        public String closeFingers() {
+            for (int i = 1; i < notes.length - 1; i++) {
+                if (notes[i + 1].semitones - notes[i].semitones == 1) {
+                    return i + "指与" + (i + 1) + "指靠";
+                }
+            }
+            return "四指均匀展开";
+        }
+
+        /** 靠近的那对指头里靠前的那个(1~4);没有则返回 -1。 */
+        public int closeFingerIndex() {
+            for (int i = 1; i < notes.length - 1; i++) {
+                if (notes[i + 1].semitones - notes[i].semitones == 1) {
+                    return i;
+                }
+            }
+            return -1;
         }
 
         /** 手指标签:空弦 / 1指 / 2指 / 3指 / 4指。 */
@@ -121,10 +156,28 @@ public final class FingerPosition {
             this.name = name;
             this.shapes = shapes;
         }
+
+        /** 这个把位的手指关系(四根弦相同)。 */
+        public String intervalPattern() {
+            return shapes[0].intervalPattern();
+        }
+
+        /** 这个把位哪个指头靠(四根弦相同)。 */
+        public String closeFingers() {
+            return shapes[0].closeFingers();
+        }
     }
 
     /** A4 的 MIDI 编号(60 = C4, 69 = A4)。 */
     private static final int MIDI_A4 = 69;
+
+    /**
+     * 大调音阶各级相对第 1 级的半音数(第 1~8 级)。
+     *
+     * 注意 5-4=1 —— 全音阶里唯一的半音,在第 3、4 级之间。
+     * "哪个指头靠"就是由它决定的。
+     */
+    private static final int[] MAJOR_SCALE = {0, 2, 4, 5, 7, 9, 11, 12};
 
     /**
      * 音名表:一律用升号记法(小提琴记谱惯例)。
@@ -139,15 +192,12 @@ public final class FingerPosition {
     private static final String[] STRING_NAMES = {"G", "D", "A", "E"};
 
     /**
-     * 每个把位内,5 个音相对空弦的半音偏移。
-     * 下标 0=空弦,1~4=各指。
+     * 每个把位,1 指落在第几级(级数从 1 开始)。
+     * 1把位=第2级,2把位=第3级,3把位=第4级,4把位=第5级。
+     *
+     * 手型由这个推导出来,不手写指距表 —— 手写必错(之前就错过两把位)。
      */
-    private static final int[][] POSITION_SHAPES = {
-            {0, 2, 4, 5, 7},     // 一把位:全音,大三度,纯四度,纯五度
-            {0, 4, 6, 7, 9},     // 二把位:大三度,纯四度,纯五度,大六度
-            {0, 5, 7, 9, 11},    // 三把位:纯四度,纯五度,大六度,大七度
-            {0, 7, 9, 10, 12}    // 四把位:纯五度,大六度,小七度,八度
-    };
+    private static final int[] POSITION_FIRST_DEGREE = {2, 3, 4, 5};
 
     private static final String[] POSITION_NAMES = {"一把位", "二把位", "三把位", "四把位"};
 
@@ -158,16 +208,19 @@ public final class FingerPosition {
     }
 
     private static Position[] buildPositions() {
-        Position[] result = new Position[POSITION_SHAPES.length];
-        for (int p = 0; p < POSITION_SHAPES.length; p++) {
-            int[] offsets = POSITION_SHAPES[p];
+        Position[] result = new Position[POSITION_FIRST_DEGREE.length];
+        for (int p = 0; p < POSITION_FIRST_DEGREE.length; p++) {
+            int d1 = POSITION_FIRST_DEGREE[p];
             HandShape[] shapes = new HandShape[STRING_NAMES.length];
             for (int s = 0; s < STRING_NAMES.length; s++) {
                 int open = STRING_OFFSETS[s];
-                Note[] notes = new Note[offsets.length];
-                for (int n = 0; n < offsets.length; n++) {
-                    int midi = MIDI_A4 + open + offsets[n];
-                    notes[n] = new Note(n, noteName(midi), offsets[n]);
+                int tonic = MIDI_A4 + open;          // 空弦 = 本调第 1 级
+                Note[] notes = new Note[5];
+                for (int n = 0; n < 5; n++) {
+                    // n=0 是空弦(第1级);n>=1 依次落在第 d1+n-1 级
+                    int degree = (n == 0) ? 1 : (d1 + n - 1);
+                    int midi = tonic + MAJOR_SCALE[degree - 1];
+                    notes[n] = new Note(n, noteName(midi), midi - tonic);
                 }
                 shapes[s] = new HandShape(STRING_NAMES[s], open, notes);
             }

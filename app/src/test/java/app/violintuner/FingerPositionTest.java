@@ -16,12 +16,18 @@ public class FingerPositionTest {
 
     private static final double EPS = 0.01;
 
-    /** 各把位的半音偏移(下标 0=空弦,1~4=各指)。 */
+    /**
+     * 各把位的半音偏移(下标 0=空弦,1~4=各指)。
+     *
+     * 由"每根空弦是自己那个调的大调第1级 + 1指落在第几级"推导得出。
+     * 二把位和四把位曾经是手写错的 —— 现在只作为回归对照,
+     * 真正的规则校验见 {@link PositionDerivationTest}。
+     */
     private static final int[][] EXPECTED_SHAPES = {
-            {0, 2, 4, 5, 7},     // 一把位
-            {0, 4, 6, 7, 9},     // 二把位
-            {0, 5, 7, 9, 11},    // 三把位
-            {0, 7, 9, 10, 12}    // 四把位
+            {0, 2, 4, 5, 7},     // 一把位:1指第2级 -> 2指与3指靠
+            {0, 4, 5, 7, 9},     // 二把位:1指第3级 -> 1指与2指靠
+            {0, 5, 7, 9, 11},    // 三把位:1指第4级 -> 均匀展开
+            {0, 7, 9, 11, 12}    // 四把位:1指第5级 -> 3指与4指靠
     };
 
     @Test
@@ -183,19 +189,20 @@ public class FingerPositionTest {
             assertEquals("一把位内四根弦的手型关系应相同",
                     g, FingerPosition.POSITIONS[0].shapes[s].intervalPattern());
         }
-        assertEquals("全音·全音·半音·全音", g);
+        // 只算指头之间(1-2指/2-3指/3-4指)
+        assertEquals("全音·半音·全音", g);
     }
 
     @Test
     public void 各把位手型关系正确() {
-        assertEquals("全音·全音·半音·全音",
-                FingerPosition.POSITIONS[0].shapes[0].intervalPattern());
-        assertEquals("大三度·全音·半音·全音",
-                FingerPosition.POSITIONS[1].shapes[0].intervalPattern());
-        assertEquals("纯四度·全音·全音·全音",
-                FingerPosition.POSITIONS[2].shapes[0].intervalPattern());
-        assertEquals("纯五度·全音·半音·全音",
-                FingerPosition.POSITIONS[3].shapes[0].intervalPattern());
+        assertEquals("全音·半音·全音",
+                FingerPosition.POSITIONS[0].intervalPattern());
+        assertEquals("半音·全音·全音",
+                FingerPosition.POSITIONS[1].intervalPattern());
+        assertEquals("全音·全音·全音",
+                FingerPosition.POSITIONS[2].intervalPattern());
+        assertEquals("全音·全音·半音",
+                FingerPosition.POSITIONS[3].intervalPattern());
     }
 
     @Test
