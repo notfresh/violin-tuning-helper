@@ -67,6 +67,7 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
         a4Input = findViewById(R.id.input_a4);
         gauge = findViewById(R.id.gauge);
         levelMeter = findViewById(R.id.level_meter);
+        fingerShapeView = findViewById(R.id.finger_shape);
 
         detector = new PitchDetector(this);
         buildShapeChips();
@@ -181,6 +182,9 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
     /** 手型选择按钮(4 个)。 */
     private Button[] shapeButtons = new Button[FingerPosition.STRINGS_PER_POSITION];
 
+    /** 手指示意图。 */
+    private FingerShapeView fingerShapeView;
+
     /**
      * 生成手型选择按钮 —— 4 个手型,每个显示弦名 + 升降号。
      *
@@ -206,8 +210,9 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
             final int shapeIndex = s;
 
             Button b = new Button(this);
-            b.setText(shape.stringName + "\n" + shape.accidentalSummary());
-            b.setTextSize(12f);
+            // 手型 = 这 5 个音的音名(带升降号),一眼看出形状
+            b.setText(shape.stringName + " 弦\n" + shape.noteNamesShort());
+            b.setTextSize(11f);
             b.setBackgroundResource(R.drawable.bg_position_button);
             b.setAllCaps(false);
             b.setStateListAnimator(null);
@@ -242,6 +247,26 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
                     .equals(selectedShape.stringName);
             shapeButtons[s].setSelected(on);
         }
+        updateFingerDiagram();
+    }
+
+    /**
+     * 更新手指示意图:画出 4 个指头,靠近的那两个高亮。
+     *
+     * 选中手型时显示那个手型的形状;没选中就显示当前把位的通用形状。
+     */
+    private void updateFingerDiagram() {
+        if (fingerShapeView == null) {
+            return;
+        }
+        FingerPosition.HandShape shape = selectedShape != null
+                ? selectedShape
+                : FingerPosition.POSITIONS[positionIndex].shapes[0];
+        int[] semitones = new int[4];
+        for (int i = 0; i < 4; i++) {
+            semitones[i] = shape.notes[i + 1].semitones;   // 1~4 指相对空弦
+        }
+        fingerShapeView.setShape(semitones, shape.closeFingerIndex());
     }
 
     /** 动态生成 4 手型 × 5 音的按钮网格。 */
@@ -257,7 +282,7 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
             // 弦名标题 —— 后面标出这个手型带的升降号
             TextView label = new TextView(this);
             label.setText(shape.stringName + " 弦   " + shape.accidentalSummary());
-            label.setTextSize(13f);
+            label.setTextSize(12f);
             label.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
             label.setPadding(0, dp(10), 0, dp(4));
             // 手型标题做成可点的:点一下选中这个手型

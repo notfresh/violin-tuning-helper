@@ -113,7 +113,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="?"
-        android:textSize="56sp"
+        android:textSize="44sp"
         android:textStyle="bold"
         android:textColor="@color/primary"
         android:gravity="center"
@@ -131,7 +131,7 @@
     <app.violintuner.TunerGaugeView
         android:id="@+id/gauge"
         android:layout_width="match_parent"
-        android:layout_height="130dp" />
+        android:layout_height="100dp" />
 
     <TextView
         android:id="@+id/status"
@@ -160,7 +160,7 @@
         android:layout_height="8dp"
         android:layout_marginLeft="24dp"
         android:layout_marginRight="24dp"
-        android:layout_marginBottom="8dp" />
+        android:layout_marginBottom="4dp" />
 
     <!-- 把位选择:一把位 / 二把位 / 三把位 / 四把位 -->
     <LinearLayout
@@ -237,12 +237,19 @@
         android:layout_marginTop="4dp"
         android:layout_marginBottom="3dp" />
 
-    <!-- 4 个手型按钮:弦名 + 升降号(手型之所以分开练的原因) -->
+    <!-- 4 个手型按钮:弦名 + 音名(带升降号,一眼看出手型形状) -->
     <LinearLayout
         android:id="@+id/shape_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
+        android:layout_marginBottom="2dp" />
+
+    <!-- 手指示意图:4 个指头,靠近的那两个高亮 -->
+    <app.violintuner.FingerShapeView
+        android:id="@+id/finger_shape"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
         android:layout_marginBottom="2dp" />
 
     <!-- 四个手型 × 5 个音 -->

@@ -116,6 +116,24 @@ public final class FingerPosition {
         }
 
         /**
+         * 5 个音的音名(不带八度),如 "G A B C D"。
+         *
+         * 用来看**手型的实际样子** —— 升降号直接写在音名上,
+         * 一眼就能看出这个手型在哪个音上要抬指。
+         */
+        public String noteNamesShort() {
+            StringBuilder sb = new StringBuilder();
+            for (Note note : notes) {
+                if (sb.length() > 0) {
+                    sb.append(' ');
+                }
+                // 去掉八度数字,只留音名
+                sb.append(note.name.replaceAll("[0-9]", ""));
+            }
+            return sb.toString();
+        }
+
+        /**
          * 这个手型里带升号/降号的音。
          *
          * 这正是四根弦手型之所以**看起来一样但实际不同**的原因:

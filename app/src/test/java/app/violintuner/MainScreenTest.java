@@ -80,8 +80,8 @@ public class MainScreenTest {
         for (int s = 0; s < pos.shapes.length; s++) {
             FingerPosition.HandShape shape = pos.shapes[s];
             Button chip = new Button(root.getContext());
-            chip.setText(shape.stringName + "\n" + shape.accidentalSummary());
-            chip.setTextSize(12f);
+            chip.setText(shape.stringName + " 弦\n" + shape.noteNamesShort());
+            chip.setTextSize(11f);
             chip.setAllCaps(false);
             chip.setBackgroundResource(R.drawable.bg_position_button);
             chip.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
@@ -123,6 +123,14 @@ public class MainScreenTest {
         }
         // 一把位选中
         ((Button) root.findViewById(R.id.btn_pos_1)).setSelected(true);
+        // 手指示意图:一把位 2指与3指靠
+        FingerPosition.HandShape demoShape = FingerPosition.POSITIONS[0].shapes[2];
+        int[] demoSemis = new int[4];
+        for (int i = 0; i < 4; i++) {
+            demoSemis[i] = demoShape.notes[i + 1].semitones;
+        }
+        ((FingerShapeView) root.findViewById(R.id.finger_shape))
+                .setShape(demoSemis, demoShape.closeFingerIndex());
         paparazzi.snapshot(root);
     }
 
@@ -146,8 +154,8 @@ public class MainScreenTest {
         for (int s = 0; s < pos4.shapes.length; s++) {
             FingerPosition.HandShape shape = pos4.shapes[s];
             Button chip = new Button(root.getContext());
-            chip.setText(shape.stringName + "\n" + shape.accidentalSummary());
-            chip.setTextSize(12f);
+            chip.setText(shape.stringName + " 弦\n" + shape.noteNamesShort());
+            chip.setTextSize(11f);
             chip.setAllCaps(false);
             chip.setBackgroundResource(R.drawable.bg_position_button);
             chip.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
