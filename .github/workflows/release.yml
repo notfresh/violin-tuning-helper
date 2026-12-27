@@ -42,10 +42,12 @@ jobs:
           restore-keys: gradle-${{ runner.os }}-
 
       - name: 设置 Android SDK
-        uses: android-actions/setup-android@v3
+        # runner 自带 Android SDK,不用 setup-android(它拉下来的 sdkmanager
+        # 有时会坏: "Failed to find package 'tools'")。直接用预装的。
+        run: echo "ANDROID_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT}" >> "$GITHUB_ENV"
 
       - name: 安装 SDK 34
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+        run: sdkmanager --sdk_root="${ANDROID_HOME:-$ANDROID_SDK_ROOT}" "platforms;android-34" "build-tools;34.0.0"
 
       - name: 构建 APK
         run: ./gradlew :app:assembleDebug --no-daemon --console=plain
