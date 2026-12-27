@@ -13,7 +13,7 @@
     <string name="practice_a4_unit">Hz</string>
     <string name="practice_a4_hint">440</string>
     <string name="practice_apply">应用</string>
-    <string name="practice_calibrate">拉空弦实测</string>
+    <string name="practice_calibrate">实测</string>
     <string name="practice_back">返回调音器</string>
     <string name="practice_shape_title">手型 %1$s · %2$s(四根弦相同)· 下面按升降号选</string>
 
