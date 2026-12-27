@@ -37,7 +37,6 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
     private Button applyA4Btn;
     private android.widget.EditText a4Input;
     private Button[][] noteButtons = new Button[4][FingerPosition.NOTES_PER_SHAPE];
-    private Button[] positionButtons = new Button[FingerPosition.POSITIONS.length];
     private TunerGaugeView gauge;
     private LevelMeterView levelMeter;
 
@@ -86,22 +85,6 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
                 applyManualA4();
             }
         });
-
-        // 把位按钮:一把位 ~ 四把位
-        positionButtons[0] = findViewById(R.id.btn_pos_1);
-        positionButtons[1] = findViewById(R.id.btn_pos_2);
-        positionButtons[2] = findViewById(R.id.btn_pos_3);
-        positionButtons[3] = findViewById(R.id.btn_pos_4);
-        for (int i = 0; i < positionButtons.length; i++) {
-            final int idx = i;
-            positionButtons[i].setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    switchPosition(idx);
-                }
-            });
-        }
-        updatePositionButtons();
 
         ((Button) findViewById(R.id.btn_back)).setOnClickListener(new View.OnClickListener() {
             @Override
@@ -176,7 +159,12 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
         }
     }
 
-    /** 当前把位索引。 */
+    /**
+     * 当前把位索引。
+     *
+     * 目前只有一把位,保留这个字段是为了以后加把位时不用改结构 ——
+     * 数据层 FingerPosition.POSITIONS 是数组,加把位只需往里加一项。
+     */
     private int positionIndex = 0;
 
     /** 手型选择按钮(4 个)。 */
@@ -386,53 +374,6 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
                 noteButtons[s][n].setSelected(sameShape
                         && (selectedIndex < 0 || n == selectedIndex));
             }
-        }
-    }
-
-    /**
-     * 切换把位:重建网格,并把当前选中的音保持为"同弦同指"(如果新把位也有)。
-     */
-    private void switchPosition(int newIndex) {
-        if (newIndex < 0 || newIndex >= FingerPosition.POSITIONS.length
-                || newIndex == positionIndex) {
-            return;
-        }
-        String keepString = selectedShape != null ? selectedShape.stringName : null;
-        int keepFinger = selectedIndex;
-
-        positionIndex = newIndex;
-        buildShapeChips();
-        buildShapeGrid();
-        updatePositionButtons();
-
-        // 尽量保持选中同一个弦的同一个指
-        if (keepString != null) {
-            FingerPosition.Position pos = FingerPosition.POSITIONS[positionIndex];
-            for (int s = 0; s < pos.shapes.length; s++) {
-                if (pos.shapes[s].stringName.equals(keepString)) {
-                    if (keepFinger < 0) {
-                        // 之前只选了手型,继续只选手型
-                        selectShape(s);
-                    } else {
-                        selectTarget(s, Math.min(keepFinger, pos.shapes[s].notes.length - 1));
-                    }
-                    return;
-                }
-            }
-        }
-        // 没有保持的,清空选择
-        selectedShape = null;
-        selectedIndex = -1;
-        highlightSelected();
-        noteDisplay.setText("—");
-        targetFreqText.setText("");
-        statusText.setText(R.string.practice_pick_note);
-    }
-
-    /** 更新把位按钮的选中状态。 */
-    private void updatePositionButtons() {
-        for (int i = 0; i < positionButtons.length; i++) {
-            positionButtons[i].setSelected(i == positionIndex);
         }
     }
 

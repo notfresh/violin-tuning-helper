@@ -115,7 +115,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="?"
-        android:textSize="44sp"
+        android:textSize="48sp"
         android:textStyle="bold"
         android:textColor="@color/primary"
         android:gravity="center"
@@ -133,7 +133,7 @@
     <app.violintuner.TunerGaugeView
         android:id="@+id/gauge"
         android:layout_width="match_parent"
-        android:layout_height="100dp" />
+        android:layout_height="120dp" />
 
     <TextView
         android:id="@+id/status"
@@ -164,71 +164,6 @@
         android:layout_marginRight="24dp"
         android:layout_marginBottom="4dp" />
 
-    <!-- 把位选择:一把位 / 二把位 / 三把位 / 四把位 -->
-    <LinearLayout
-        android:id="@+id/position_row"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginTop="6dp"
-        android:layout_marginBottom="4dp">
-
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btn_pos_1"
-            style="@style/Widget.AppCompat.Button"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_weight="1"
-            android:layout_marginEnd="3dp"
-            android:text="@string/position_1"
-            android:textSize="13sp"
-            android:textColor="@color/text_primary"
-            android:background="@drawable/bg_position_button"
-            android:stateListAnimator="@null"
-            android:includeFontPadding="false" />
-
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btn_pos_2"
-            style="@style/Widget.AppCompat.Button"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_weight="1"
-            android:layout_marginEnd="3dp"
-            android:text="@string/position_2"
-            android:textSize="13sp"
-            android:textColor="@color/text_primary"
-            android:background="@drawable/bg_position_button"
-            android:stateListAnimator="@null"
-            android:includeFontPadding="false" />
-
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btn_pos_3"
-            style="@style/Widget.AppCompat.Button"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_weight="1"
-            android:layout_marginEnd="3dp"
-            android:text="@string/position_3"
-            android:textSize="13sp"
-            android:textColor="@color/text_primary"
-            android:background="@drawable/bg_position_button"
-            android:stateListAnimator="@null"
-            android:includeFontPadding="false" />
-
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btn_pos_4"
-            style="@style/Widget.AppCompat.Button"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_weight="1"
-            android:text="@string/position_4"
-            android:textSize="13sp"
-            android:textColor="@color/text_primary"
-            android:background="@drawable/bg_position_button"
-            android:stateListAnimator="@null"
-            android:includeFontPadding="false" />
-    </LinearLayout>
-
     <!-- 手型:同一把位里四根弦的手指关系相同,整体显示一次 -->
     <TextView
         android:id="@+id/shape_title"
@@ -251,8 +186,8 @@
     <app.violintuner.FingerShapeView
         android:id="@+id/finger_shape"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:layout_marginBottom="2dp" />
+        android:layout_height="76dp"
+        android:layout_marginBottom="6dp" />
 
     <!-- 四个手型 × 5 个音 -->
     <ScrollView

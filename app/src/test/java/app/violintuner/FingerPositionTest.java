@@ -25,18 +25,13 @@ public class FingerPositionTest {
      */
     private static final int[][] EXPECTED_SHAPES = {
             {0, 2, 4, 5, 7},     // 一把位:1指第2级 -> 2指与3指靠
-            {0, 4, 5, 7, 9},     // 二把位:1指第3级 -> 1指与2指靠
-            {0, 5, 7, 9, 11},    // 三把位:1指第4级 -> 均匀展开
-            {0, 7, 9, 11, 12}    // 四把位:1指第5级 -> 3指与4指靠
     };
 
     @Test
-    public void 四个把位() {
-        assertEquals(4, FingerPosition.POSITIONS.length);
+    public void 当前只有一个把位() {
+        // 目前只开放一把位(初学者阶段,先把 4 个手型练熟)
+        assertEquals(1, FingerPosition.POSITIONS.length);
         assertEquals("一把位", FingerPosition.POSITIONS[0].name);
-        assertEquals("二把位", FingerPosition.POSITIONS[1].name);
-        assertEquals("三把位", FingerPosition.POSITIONS[2].name);
-        assertEquals("四把位", FingerPosition.POSITIONS[3].name);
     }
 
     @Test
@@ -147,8 +142,8 @@ public class FingerPositionTest {
     }
 
     @Test
-    public void 全部八十个音的最高频率在识别范围内() {
-        // 四把位 E 弦四指 = E6 = 1318.5Hz,识别上限必须高于它
+    public void 二十个音的最高频率在识别范围内() {
+        // 一把位最高音 = E 弦四指 B5 = 987.8Hz
         double max = 0;
         for (FingerPosition.Position pos : FingerPosition.POSITIONS) {
             for (FingerPosition.HandShape shape : pos.shapes) {
@@ -160,23 +155,8 @@ public class FingerPositionTest {
                 }
             }
         }
-        assertEquals("最高音应是 E6 = 1318.5Hz", 1318.51, max, 0.1);
+        assertEquals("最高音应是 B5 = 987.8Hz", 987.77, max, 0.1);
         assertTrue("最高音必须低于 YIN 识别上限 1400Hz", max < 1400.0);
-        assertTrue("最高音常量应与实际计算一致",
-                Math.abs(max - FingerPosition.HIGHEST_FREQ) < 0.1);
-    }
-
-    @Test
-    public void 各把位音阶递增_不重复() {
-        // 同一根弦上,把位越高音越高
-        for (FingerPosition.HandShape shape : FingerPosition.POSITIONS[0].shapes) {
-            for (int p = 1; p < FingerPosition.POSITIONS.length; p++) {
-                FingerPosition.HandShape higher = FingerPosition.POSITIONS[p].shapes[2];
-                assertTrue("把位升高后 1 指应更高",
-                        FingerPosition.POSITIONS[p].shapes[2].notes[1].semitones
-                                > FingerPosition.POSITIONS[p - 1].shapes[2].notes[1].semitones);
-            }
-        }
     }
 
     // ---- 手型:手指之间的关系(指距) ----
@@ -194,15 +174,9 @@ public class FingerPositionTest {
     }
 
     @Test
-    public void 各把位手型关系正确() {
+    public void 一把位手型关系正确() {
         assertEquals("全音·半音·全音",
                 FingerPosition.POSITIONS[0].intervalPattern());
-        assertEquals("半音·全音·全音",
-                FingerPosition.POSITIONS[1].intervalPattern());
-        assertEquals("全音·全音·全音",
-                FingerPosition.POSITIONS[2].intervalPattern());
-        assertEquals("全音·全音·半音",
-                FingerPosition.POSITIONS[3].intervalPattern());
     }
 
     @Test
