@@ -267,12 +267,13 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
             final FingerPosition.HandShape shape = pos.shapes[s];
             final int shapeIndex = s;
 
-            // 弦名标题 —— 后面标出这个手型带的升降号
+            // 弦名 + 升降号 —— 和音按钮同一行,省一整行高度
             TextView label = new TextView(this);
-            label.setText(shape.stringName + " 弦   " + shape.accidentalSummary());
-            label.setTextSize(12f);
+            label.setText(shape.stringName + "\n" + shape.accidentalSummary());
+            label.setTextSize(10f);
             label.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
-            label.setPadding(0, dp(10), 0, dp(4));
+            label.setGravity(Gravity.CENTER);
+            label.setIncludeFontPadding(false);
             // 手型标题做成可点的:点一下选中这个手型
             label.setClickable(true);
             label.setFocusable(true);
@@ -282,15 +283,24 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
                     selectShape(shapeIndex);
                 }
             });
-            container.addView(label);
 
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            // 固定行高,不要 weight —— 否则按钮会被拉成大长条
+            // 行用 weight 撑满剩余高度,行间自然均分(不留死白);
+            // 按钮本身保持固定高度,不会被拉成大长条
+            row.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+            LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(
+                    dp(46), dp(72));
+            labelLp.setMargins(0, dp(2), dp(3), dp(2));
+            row.addView(label, labelLp);
             for (int n = 0; n < FingerPosition.NOTES_PER_SHAPE; n++) {
                 final int noteIndex = n;
                 Button b = new Button(this);
                 b.setText(shape.notes[n].name);
-                b.setTextSize(13f);
+                b.setTextSize(12f);
                 b.setBackgroundResource(R.drawable.bg_practice_note);
                 b.setAllCaps(false);
                 b.setStateListAnimator(null);
@@ -307,8 +317,8 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
                     }
                 });
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                lp.setMargins(dp(3), 0, dp(3), 0);
+                        0, dp(72), 1f);
+                lp.setMargins(dp(2), dp(2), dp(2), dp(2));
                 row.addView(b, lp);
                 noteButtons[s][n] = b;
             }

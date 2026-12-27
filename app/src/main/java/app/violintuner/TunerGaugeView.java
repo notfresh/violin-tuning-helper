@@ -54,10 +54,17 @@ public class TunerGaugeView extends View {
 
         float w = getWidth();
         float h = getHeight();
-        float left = 40f;
-        float right = w - 40f;
-        float midY = h / 2 - 10f;
-        float trackH = 18f;
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        // 按控件实际尺寸缩放,这样表盘放到任何高度都不会变形/留白。
+        // 设计尺寸用 dp(参考 460dp x 118dp),实际控件更小时等比缩小 ——
+        // 保证不同屏幕密度、不同表盘高度下,比例都一样。
+        float scale = Math.min(w / dp(460f), h / dp(118f));
+        float left = dp(40f) * scale;
+        float right = w - dp(40f) * scale;
+        float midY = h / 2 - dp(10f) * scale;
+        float trackH = dp(18f) * scale;
 
         RectF track = new RectF(left, midY - trackH / 2, right, midY + trackH / 2);
         canvas.drawRoundRect(track, trackH / 2, trackH / 2, trackPaint);
@@ -71,17 +78,26 @@ public class TunerGaugeView extends View {
         // 刻度
         for (int c = -50; c <= 50; c += 25) {
             float x = left + (right - left) * (c + MAX_CENTS) / (2 * MAX_CENTS);
-            float tickH = (c == 0) ? 26f : 16f;
-            canvas.drawLine(x, midY + trackH / 2 + 8f, x, midY + trackH / 2 + 8f + tickH, tickPaint);
+            float tickH = (c == 0) ? dp(26f) * scale : dp(16f) * scale;
+            canvas.drawLine(x, midY + trackH / 2 + dp(8f) * scale,
+                    x, midY + trackH / 2 + dp(8f) * scale + tickH, tickPaint);
         }
-        canvas.drawText("偏低", left + 30f, midY + trackH / 2 + 60f, labelPaint);
-        canvas.drawText("偏高", right - 30f, midY + trackH / 2 + 60f, labelPaint);
-        canvas.drawText("准", (left + right) / 2, midY + trackH / 2 + 60f, labelPaint);
+        labelPaint.setTextSize(dp(13f));
+        float labelY = midY + trackH / 2 + dp(26f);
+        canvas.drawText("偏低", left + dp(28f), labelY, labelPaint);
+        canvas.drawText("偏高", right - dp(28f), labelY, labelPaint);
+        canvas.drawText("准", (left + right) / 2, labelY, labelPaint);
 
         // 指针
         float nx = left + (right - left) * (cents + MAX_CENTS) / (2 * MAX_CENTS);
         needlePaint.setColor(inTune ? Color.parseColor("#2E7D32") : Color.parseColor("#EF6C00"));
-        canvas.drawRoundRect(new RectF(nx - 5f, midY - trackH, nx + 5f, midY + trackH),
-                5f, 5f, needlePaint);
+        canvas.drawRoundRect(new RectF(nx - dp(5f) * scale, midY - trackH,
+                nx + dp(5f) * scale, midY + trackH),
+                dp(5f) * scale, dp(5f) * scale, needlePaint);
+    }
+
+    /** dp 转 px。 */
+    private float dp(float v) {
+        return v * getResources().getDisplayMetrics().density;
     }
 }

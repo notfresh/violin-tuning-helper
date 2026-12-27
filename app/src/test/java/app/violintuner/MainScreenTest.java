@@ -2,6 +2,7 @@ package app.violintuner;
 
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -59,6 +60,11 @@ public class MainScreenTest {
         paparazzi.snapshot(root);
     }
 
+    /** dp 转 px。 */
+    private static int dp(android.content.Context ctx, int value) {
+        return (int) (value * ctx.getResources().getDisplayMetrics().density);
+    }
+
     /** 练习模式:一把位,4 手型 × 5 音的网格。 */
     @Test
     public void practice_screen() {
@@ -97,17 +103,26 @@ public class MainScreenTest {
         LinearLayout container = root.findViewById(R.id.shapes_container);
         container.removeAllViews();
         for (FingerPosition.HandShape shape : FingerPosition.POSITIONS[0].shapes) {
+            // 弦名 + 升降号,与音按钮同一行(和生产代码一致)
             TextView label = new TextView(root.getContext());
-            label.setText(shape.stringName + " 弦   " + shape.accidentalSummary());
-            label.setTextSize(13f);
-            container.addView(label);
+            label.setText(shape.stringName + "\n" + shape.accidentalSummary());
+            label.setTextSize(10f);
+            label.setGravity(Gravity.CENTER);
+            label.setIncludeFontPadding(false);
 
             LinearLayout row = new LinearLayout(root.getContext());
             row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+            LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(
+                    dp(root.getContext(), 46), dp(root.getContext(), 72));
+            labelLp.setMargins(0, dp(root.getContext(), 2), dp(root.getContext(), 3), dp(root.getContext(), 2));
+            row.addView(label, labelLp);
             for (FingerPosition.Note note : shape.notes) {
                 Button b = new Button(root.getContext());
                 b.setText(note.name);
-                b.setTextSize(13f);
+                b.setTextSize(12f);
                 b.setAllCaps(false);
                 b.setBackgroundResource(R.drawable.bg_practice_note);
                 b.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
@@ -116,8 +131,10 @@ public class MainScreenTest {
                 b.setMinHeight(0);
                 b.setMinWidth(0);
                 b.setSelected("C♯5".equals(note.name));
-                row.addView(b, new LinearLayout.LayoutParams(
-                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        0, dp(root.getContext(), 72), 1f);
+                lp.setMargins(dp(root.getContext(), 2), dp(root.getContext(), 2), dp(root.getContext(), 2), dp(root.getContext(), 2));
+                row.addView(b, lp);
             }
             container.addView(row);
         }
