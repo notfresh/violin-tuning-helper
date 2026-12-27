@@ -68,25 +68,34 @@ jobs:
           if [ -z "$KEYSTORE_B64" ]; then
             echo "⚠️ 没有 DEBUG_KEYSTORE_BASE64,CI 会用自己的临时 debug key"
             echo "   (签名的包和已安装的版本不一致,无法覆盖安装)"
-          else
-            mkdir -p ~/.android
-            echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
-            chmod 600 ~/.android/debug.keystore
-            echo "已还原 debug.keystore"
+            exit 1
           fi
+          # 放到所有可能的位置,确保 Gradle 找到的是这一份
+          mkdir -p ~/.android "$ANDROID_SDK_ROOT" "$ANDROID_HOME"
+          echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+          chmod 600 ~/.android/debug.keystore
+          cp ~/.android/debug.keystore "$ANDROID_SDK_ROOT/debug.keystore" 2>/dev/null || true
+          cp ~/.android/debug.keystore "$ANDROID_HOME/debug.keystore" 2>/dev/null || true
+          # 显式告诉 Gradle 去哪找(AGP 默认读 ANDROID_SDK_HOME/.android)
+          echo "ANDROID_SDK_HOME=$HOME" >> "$GITHUB_ENV"
+          echo "已还原 debug.keystore"
+          keytool -list -v -keystore ~/.android/debug.keystore \
+            -storepass android -alias androiddebugkey 2>/dev/null | grep "SHA256:" | head -1
 
       - name: 构建 APK
-        run: ./gradlew :app:assembleDebug --no-daemon --console=plain
+        run: ./gradlew clean :app:assembleDebug --no-daemon --console=plain
 
       - name: 运行单元测试
         run: ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
 
-      - name: 打印签名指纹
-        # 记下来,方便核对是不是同一份 key
+      - name: 核对 APK 签名
+        # 装到用户手机上要能覆盖安装,签名必须和用户已装的一致。
+        # 期望值 = 本机 ~/.android/debug.keystore 的 SHA-256 指纹。
         run: |
-          keytool -list -v -keystore ~/.android/debug.keystore \
-            -storepass android -alias androiddebugkey 2>/dev/null \
-            | grep -E "SHA256:" | head -1 || echo "(读取失败)"
+          AAPT="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+          "$AAPT" verify --print-certs \
+            app/build/outputs/apk/debug/app-debug.apk 2>/dev/null \
+            | grep "SHA-256 digest" | head -1
 
       - name: 确定版本号
         id: ver
@@ -116,12 +125,16 @@ jobs:
           # tag 已存在(推送触发的场景),用 edit 更新;否则新建
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" *.apk --clobber
-            gh release edit "$TAG" --title "$TAG" --notes "小提琴调音器 v$VERSION_NAME"
           else
             gh release create "$TAG" *.apk \
               --title "$TAG" \
               --notes "小提琴调音器 v$VERSION_NAME" \
               --generate-notes
           fi
+          # 必须显式取消草稿 —— 删 tag 会把 Release 降级成 draft,
+          # 而 draft 对外不可见,下载链接会 404。
+          gh release edit "$TAG" --draft=false --title "$TAG" \
+            --notes "小提琴调音器 v$VERSION_NAME"
           echo "--- Release 资产 ---"
           gh release view "$TAG" --json assets --jq '.assets[] | "\(.name)  \(.size) bytes  \(.browser_download_url)"'
+          gh release view "$TAG" --json isDraft --jq '"draft: \(.isDraft)"'
