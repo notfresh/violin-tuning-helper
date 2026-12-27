@@ -1,86 +1,103 @@
-# 小提琴调音器 (Violin Tuner)
+# 小提琴调音器
 
-小提琴四根空弦 **G3 / D4 / A4 / E5** 的实时调音 App。选弦 → 拨弦 → 看指针偏左偏右。
+给初学小提琴的人用的调音 + 音准练习 App。
+
+打开就听 —— 拨一下弦，它告诉你这是哪根弦、准不准。
 
 <p align="center">
-  <img src="app/src/test/snapshots/images/app.violintuner_MainScreenTest_mainScreen_inTune.png" width="260" alt="已调准">
-  <img src="app/src/test/snapshots/images/app.violintuner_MainScreenTest_mainScreen_low.png" width="260" alt="偏低">
+  <img src="images/v3.0/01-自动挡-调准.png" width="230" alt="自动挡 · 调准">
+  <img src="images/v3.0/02-手动挡-偏低.png" width="230" alt="手动挡 · 偏低">
+  <img src="images/v3.0/03-音准练习-一把位.png" width="230" alt="音准练习 · 一把位">
 </p>
 
-## 功能
+## 两种挡位
 
-**两种挡位**（左下角按钮切换）：
+**自动挡**（默认）—— 不用选弦。你拨哪根弦，它自己听出来是 E / A / D / G，
+告诉你准不准。打开 App 就开始听，不用点任何按钮。
 
-- **自动挡（默认）** — 不用选弦，拨哪根弦 App 自动认出；**打开就自动开始聆听**
-- **手动挡** — 四个按钮 E/A/D/G 自己选弦，选中的变绿
+**手动挡** —— 自己点 E / A / D / G 选弦，选中的会变绿。
+适合你已经知道要调哪根弦，想专注看准不准的时候。
 
-共同能力：
+<p align="center">
+  <img src="images/v3.0/01-自动挡-调准.png" width="200" alt="自动挡">
+  <img src="images/v3.0/02-手动挡-偏低.png" width="200" alt="手动挡">
+</p>
 
-- 麦克风实时测音高（YIN / 归一化自相关），44100Hz 起，自动降级 22050 / 16000
-- 指针式音分表：-50（偏低）→ 0（准）→ +50（偏高），中间绿色区间是容差带
-- 判定容差 **±5 音分**，超出显示"偏高/偏低 N 音分"
-- 手动挡下拨错弦会提示"听起来像 X，点对应按钮切换"
-- 电平条：告诉你麦克风到底有没有拾到声音（排查问题第一个看它）
-- 深色模式自适应
+## 音准练习 · 一把位
 
-> **需求与规划见 [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md)** ——
-> 需求总表、Phase 2「自动识别 EADG」的可行性分析（已验证非推测）、三方案取舍。
+练音准用的。选一把位，它列出四根弦上要练的 20 个音（每根弦 5 个）。
 
-## 标准频率(A4 = 440Hz)
+**先选一个音，再拉弦**，它立刻告诉你准不准、差多少。
 
-| 弦 | 频率 |
-|---|---|
-| E5 | 659.25 Hz |
-| A4 | 440.00 Hz |
-| D4 | 293.66 Hz |
-| G3 | 196.00 Hz |
+<p align="center">
+  <img src="images/v3.0/03-音准练习-一把位.png" width="240" alt="音准练习 · 一把位">
+</p>
 
-## 编译
+### 手型是怎么回事
 
-```bash
-export ANDROID_HOME=/root/android-sdk
-export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
-export PATH=$JAVA_HOME/bin:$PATH
-
-echo "sdk.dir=$ANDROID_HOME" > local.properties   # 首次
-
-./gradlew assembleDebug          # 出包
-./gradlew testDebugUnitTest      # 跑单测
-./gradlew recordPaparazziDebug   # 重生成界面截图(golden PNG)
-```
-
-APK 产物:`app/build/outputs/apk/debug/app-debug.apk`
-
-## 项目结构
+一把位里四根弦的**手指关系完全一样**：
 
 ```
-app/src/main/java/app/violintuner/
-├── MainActivity.java      界面装配、权限、UI 更新
-├── PitchDetector.java     麦克风采集 + YIN 测音高(不认识"准不准")
-├── TunerLogic.java        四弦频率、音分换算、准不准判定(纯逻辑,可单测)
-├── TunerGaugeView.java    指针表盘自绘
-└── LevelMeterView.java    电平条自绘
+空弦 → 1指      全音
+1指  → 2指      全音
+2指  → 3指      半音   ← 2 指和 3 指靠在一起
+3指  → 4指      全音
 ```
 
-分层原则:**采集层只报"听到了什么频率"**,判定层只管"准不准"。两者不互相依赖,所以判定逻辑可以脱离设备单测。
+所以叫"一把位手型"：四个弦共用同一个手型，只是**升降号不同**。
 
-## 测试
+| 弦 | 带的升降号 | 五个音 |
+|---|---|---|
+| G 弦 | 无 | G3 A3 B3 C4 D4 |
+| D 弦 | F♯ | D4 E4 F♯4 G4 A4 |
+| A 弦 | C♯ | A4 B4 C♯5 D5 E5 |
+| E 弦 | F♯ G♯ | E5 F♯5 G♯5 A5 B5 |
 
-24 个单测,三类:
+界面上会画出手指的位置，靠近的那两个指头标成绿色 —— 一眼看出"哦，这里要并指"。
 
-1. `TunerLogicTest` — 音分换算、四弦频率、准不准边界、认错弦提示
-2. `PitchDetectorTest` — YIN 算法,含**真实小提琴泛音频谱**(基频 + 7 个泛音),验证不锁二倍频
-3. `SilenceThresholdTest` — 静音门限量纲回归(见下方"历史 bug")
-4. `MainScreenTest` — Paparazzi 在 JVM 上渲染真界面出 golden PNG,无需 emulator
+> **A4 基准**：练习模式用 A4 = 440Hz 作为基准（你的琴可能不是标准 440）。
+> 可以直接填数字，也可以拉一次空弦让 App 测。
 
-## 历史 bug(已修,留作提醒)
+## 判断标准
 
-**v1.0 完全没反应**:音频数据已归一化到 ±1,RMS 最大值 1.0,但静音门限写成了 `700`
-(PCM 原始幅度的量级)→ 每一帧都被判成静音,界面永远停在"请拨动琴弦"。
+准不准看指针：中间是绿色区间，指针在中间就算准。
 
-教训:**量纲要跟数据流的实际范围对齐**。现在门限是 `0.008`(≈ -42dB),
-并由 `SilenceThresholdTest` 锁死。
+- **调音**：±5 音分以内算准，超出会显示"偏高/偏低 N 音分"
+- **练音准**：同样 ±5 音分
 
-## 权限
+## 下载
 
-只有 `RECORD_AUDIO`。不申请麦克风权限就无法识别音高。
+**Releases 页**（选最新版本，下载 `.apk`）：
+https://github.com/notfresh/violin-tuning-helper/releases
+
+传到手机上点开安装。第一次打开要允许使用麦克风 —— 不给权限就没法听音高。
+
+> 安装包是测试签名，手机会提示"未知来源"，在系统设置里允许一下就行。
+
+## 怎么做的（大概思路）
+
+**听起来是识别音高，其实核心就三步**：
+
+1. **听** —— 麦克风每秒采样几千次，把波形切成一小段一小段
+2. **算** —— 对每一小段做自相关，找出它重复的周期，这个周期倒过来就是频率
+   （用的是 YIN 算法，比裸自相关准，不会错认成两倍频）
+3. **比** —— 拿这个频率跟四根空弦的标准频率（196 / 293.66 / 440 / 659.25 Hz）比，
+   算出差多少音分，落在哪根弦上
+
+**认弦为什么能自动化**：四根空弦相距很远（相邻差 700 音分），
+所以就算声音有点杂质，也能唯一对上号。
+
+**练习模式为什么能判断音准**：先把目标音的频率算出来（由 A4 基准 + 音程推算），
+再跟听到的频率比 —— 和调音是同一套逻辑。
+
+**为什么手型能自动算对**：每根空弦都是它自己那个调的大调音阶的第 1 级，
+把位决定 1 指落在第几级，剩下的音级自然排出来。
+这样就不会出现"手写音名抄错"的问题 —— 规则是死的，数据是推出来的。
+
+## 需要的权限
+
+只有麦克风（`RECORD_AUDIO`）。没有别的，不联网，不收集任何数据。
+
+---
+
+想看技术细节（架构、测试、编译、踩过的坑）？看 **[README-DEV.md](README-DEV.md)**。
