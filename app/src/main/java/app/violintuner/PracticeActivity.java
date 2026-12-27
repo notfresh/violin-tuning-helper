@@ -217,7 +217,7 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            lp.setMargins(dp(2), 0, dp(2), 0);
+            lp.setMargins(dp(3), 0, dp(3), 0);
             row.addView(b, lp);
             shapeButtons[s] = b;
         }
@@ -288,13 +288,13 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             // 固定行高,不要 weight —— 否则按钮会被拉成大长条
-            // 行用 weight 撑满剩余高度,行间自然均分(不留死白);
-            // 按钮本身保持固定高度,不会被拉成大长条
+            // 行高固定:用 weight 撑满会把空隙全赶到行与行之间,反而更难看。
+            // 剩余空间留在网格下方(容器 gravity=top)。
             row.setLayoutParams(new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(60)));
             LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(
-                    dp(46), dp(72));
-            labelLp.setMargins(0, dp(2), dp(3), dp(2));
+                    dp(38), dp(58));
+            labelLp.setMargins(0, dp(1), dp(3), dp(1));
             row.addView(label, labelLp);
             for (int n = 0; n < FingerPosition.NOTES_PER_SHAPE; n++) {
                 final int noteIndex = n;
@@ -317,8 +317,8 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
                     }
                 });
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        0, dp(72), 1f);
-                lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+                        0, dp(58), 1f);
+                lp.setMargins(dp(4), dp(1), dp(4), dp(1));
                 row.addView(b, lp);
                 noteButtons[s][n] = b;
             }

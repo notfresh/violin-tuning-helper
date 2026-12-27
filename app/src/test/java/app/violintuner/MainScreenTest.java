@@ -114,9 +114,9 @@ public class MainScreenTest {
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setLayoutParams(new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(root.getContext(), 60)));
             LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(
-                    dp(root.getContext(), 46), dp(root.getContext(), 72));
+                    dp(root.getContext(), 38), dp(root.getContext(), 58));
             labelLp.setMargins(0, dp(root.getContext(), 2), dp(root.getContext(), 3), dp(root.getContext(), 2));
             row.addView(label, labelLp);
             for (FingerPosition.Note note : shape.notes) {
@@ -132,8 +132,8 @@ public class MainScreenTest {
                 b.setMinWidth(0);
                 b.setSelected("C♯5".equals(note.name));
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        0, dp(root.getContext(), 72), 1f);
-                lp.setMargins(dp(root.getContext(), 2), dp(root.getContext(), 2), dp(root.getContext(), 2), dp(root.getContext(), 2));
+                        0, dp(root.getContext(), 58), 1f);
+                lp.setMargins(dp(root.getContext(), 4), dp(root.getContext(), 1), dp(root.getContext(), 4), dp(root.getContext(), 1));
                 row.addView(b, lp);
             }
             container.addView(row);

@@ -103,46 +103,55 @@
             android:includeFontPadding="false"
             android:stateListAnimator="@null" />
 
-        <!-- 基准状态(同一行右侧) -->
-        <TextView
-            android:id="@+id/calib_status"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="6dp"
-            android:textSize="11sp"
-            android:textColor="@color/text_secondary"
-            android:gravity="center_vertical|end"
-            android:maxLines="1"
-            android:ellipsize="end" />
     </LinearLayout>
 
-    <!-- 当前选中的目标音 -->
+    <!-- 基准状态:单独一行。真机上放在按钮行里会被挤到截断("未校准(...)") -->
     <TextView
-        android:id="@+id/note_display"
+        android:id="@+id/calib_status"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="?"
-        android:textSize="44sp"
-        android:textStyle="bold"
-        android:textColor="@color/primary"
-        android:gravity="center"
-        android:includeFontPadding="false"
-        android:layout_marginTop="2dp" />
-
-    <TextView
-        android:id="@+id/target_freq"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textSize="12sp"
+        android:textSize="11sp"
         android:textColor="@color/text_secondary"
         android:gravity="center"
-        android:includeFontPadding="false" />
+        android:maxLines="1"
+        android:ellipsize="end" />
+
+
+
+    <!-- 当前选中的目标音 + 标准频率:并成一行,省高度 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:layout_marginTop="4dp">
+
+        <TextView
+            android:id="@+id/note_display"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="?"
+            android:textSize="40sp"
+            android:textStyle="bold"
+            android:textColor="@color/primary"
+            android:gravity="center"
+            android:includeFontPadding="false" />
+
+        <TextView
+            android:id="@+id/target_freq"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:textSize="12sp"
+            android:textColor="@color/text_secondary"
+            android:gravity="center_vertical"
+            android:includeFontPadding="false" />
+    </LinearLayout>
 
     <app.violintuner.TunerGaugeView
         android:id="@+id/gauge"
         android:layout_width="match_parent"
-        android:layout_height="104dp" />
+        android:layout_height="116dp" />
 
     <!-- 状态 + 检测频率 + 电平条:并成一行 -->
     <LinearLayout
@@ -202,8 +211,8 @@
     <app.violintuner.FingerShapeView
         android:id="@+id/finger_shape"
         android:layout_width="match_parent"
-        android:layout_height="78dp"
-        android:layout_marginTop="2dp" />
+        android:layout_height="96dp"
+        android:layout_marginTop="4dp" />
 
     <!-- 四个手型 × 5 个音:每行 [弦名][5 个按钮] -->
     <LinearLayout

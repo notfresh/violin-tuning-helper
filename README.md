@@ -5,9 +5,9 @@
 打开就听 —— 拨一下弦，它告诉你这是哪根弦、准不准。
 
 <p align="center">
-  <img src="images/v3.1/01-自动挡-调准.png" width="230" alt="自动挡 · 调准">
-  <img src="images/v3.1/02-手动挡-偏低.png" width="230" alt="手动挡 · 偏低">
-  <img src="images/v3.1/03-音准练习-一把位.png" width="230" alt="音准练习 · 一把位">
+  <img src="images/v3.2/01-自动挡-调准.png" width="230" alt="自动挡 · 调准">
+  <img src="images/v3.2/02-手动挡-偏低.png" width="230" alt="手动挡 · 偏低">
+  <img src="images/v3.2/03-音准练习-一把位.png" width="230" alt="音准练习 · 一把位">
 </p>
 
 ## 两种挡位
@@ -19,8 +19,8 @@
 适合你已经知道要调哪根弦，想专注看准不准的时候。
 
 <p align="center">
-  <img src="images/v3.1/01-自动挡-调准.png" width="200" alt="自动挡">
-  <img src="images/v3.1/02-手动挡-偏低.png" width="200" alt="手动挡">
+  <img src="images/v3.2/01-自动挡-调准.png" width="200" alt="自动挡">
+  <img src="images/v3.2/02-手动挡-偏低.png" width="200" alt="手动挡">
 </p>
 
 ## 音准练习 · 一把位大调
@@ -30,7 +30,7 @@
 **先选一个音，再拉弦**，它立刻告诉你准不准、差多少。
 
 <p align="center">
-  <img src="images/v3.1/03-音准练习-一把位.png" width="240" alt="音准练习 · 一把位大调">
+  <img src="images/v3.2/03-音准练习-一把位.png" width="240" alt="音准练习 · 一把位大调">
 </p>
 
 ### 为什么叫"一把位大调"
