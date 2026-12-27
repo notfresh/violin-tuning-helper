@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="practice_title">音准练习 · 把位手型</string>
+    <string name="practice_title">音准练习 · 一把位大调</string>
 
     <!-- 把位 -->
     <string name="position_1">一把位</string>

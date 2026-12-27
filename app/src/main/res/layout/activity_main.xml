@@ -11,7 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/app_name"
-        android:textSize="22sp"
+        android:textSize="24sp"
         android:textStyle="bold"
         android:textColor="@color/text_primary"
         android:gravity="center"
@@ -32,7 +32,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="E"
-        android:textSize="72sp"
+        android:textSize="84sp"
         android:textStyle="bold"
         android:textColor="@color/primary"
         android:gravity="center"
@@ -50,7 +50,7 @@
     <app.violintuner.TunerGaugeView
         android:id="@+id/gauge"
         android:layout_width="match_parent"
-        android:layout_height="150dp" />
+        android:layout_height="170dp" />
 
     <TextView
         android:id="@+id/status"
@@ -101,15 +101,15 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:paddingTop="8dp">
+        android:paddingTop="12dp">
 
         <androidx.appcompat.widget.AppCompatButton
             style="@style/Widget.AppCompat.Button"
             android:id="@+id/btn_e"
             android:layout_width="0dp"
-            android:layout_height="66dp"
+            android:layout_height="60dp"
             android:layout_weight="1"
-            android:layout_marginEnd="5dp"
+            android:layout_marginEnd="8dp"
             android:background="@drawable/bg_note_button"
             android:text="E"
             android:textSize="22sp"
@@ -125,9 +125,9 @@
             style="@style/Widget.AppCompat.Button"
             android:id="@+id/btn_a"
             android:layout_width="0dp"
-            android:layout_height="66dp"
+            android:layout_height="60dp"
             android:layout_weight="1"
-            android:layout_marginEnd="5dp"
+            android:layout_marginEnd="8dp"
             android:background="@drawable/bg_note_button"
             android:text="A"
             android:textSize="22sp"
@@ -143,9 +143,9 @@
             style="@style/Widget.AppCompat.Button"
             android:id="@+id/btn_d"
             android:layout_width="0dp"
-            android:layout_height="66dp"
+            android:layout_height="60dp"
             android:layout_weight="1"
-            android:layout_marginEnd="5dp"
+            android:layout_marginEnd="8dp"
             android:background="@drawable/bg_note_button"
             android:text="D"
             android:textSize="22sp"
@@ -161,7 +161,7 @@
             style="@style/Widget.AppCompat.Button"
             android:id="@+id/btn_g"
             android:layout_width="0dp"
-            android:layout_height="66dp"
+            android:layout_height="60dp"
             android:layout_weight="1"
             android:background="@drawable/bg_note_button"
             android:text="G"

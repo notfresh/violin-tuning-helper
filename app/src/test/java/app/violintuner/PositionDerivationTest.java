@@ -82,6 +82,65 @@ public class PositionDerivationTest {
     }
 
     @Test
+    public void 一把位整体就是A大调音阶() {
+        // 用户原话:"那个音准练习,其实是个一把位A大调,是不是?"
+        //
+        // 乐理上成立:一把位的 20 个音按音高排开,全部落在 A 大调音阶上 ——
+        // 从低音 G3 到高音 B5,一个音都不例外。
+        //
+        // A 大调音阶相对 A4 的半音偏移(往下也要):
+        //   A3=-12 B3=-10 C♯4=-9 D4=-7 E4=-5 F♯4=-3 G♯4=-2
+        //   A4=0  B4=2   C♯5=4  D5=5  E5=7  F♯5=9  G♯5=11
+        //   A5=12 B5=14 ...
+        int[] aMajor = {-14, -12, -10, -9, -7, -5, -3, -2,
+                        0, 2, 4, 5, 7, 9, 11, 12, 14};
+
+        java.util.TreeSet<Integer> all = new java.util.TreeSet<>();
+        for (FingerPosition.HandShape shape : FingerPosition.POSITIONS[0].shapes) {
+            for (FingerPosition.Note note : shape.notes) {
+                all.add(shape.a4Offset + note.semitones);
+            }
+        }
+        assertEquals("一把位不同音高的数量不对", aMajor.length, all.size());
+        int i = 0;
+        for (int semi : all) {
+            assertEquals("第 " + (i + 1) + " 个音高偏移不对(应落在 A 大调音阶上)",
+                    aMajor[i], semi);
+            i++;
+        }
+    }
+
+    @Test
+    public void 每根弦的一把位五音都是它自己调的1到5级() {
+        // G弦→G大调, D弦→D大调, A弦→A大调, E弦→E大调
+        String[] expectNames = {
+                "G3 A3 B3 C4 D4",        // G 大调
+                "D4 E4 F♯4 G4 A4",       // D 大调
+                "A4 B4 C♯5 D5 E5",       // A 大调
+                "E5 F♯5 G♯5 A5 B5",      // E 大调
+        };
+        int[] expectTonic = {55, 62, 69, 76};   // 各调主音 MIDI
+        for (int s = 0; s < 4; s++) {
+            FingerPosition.HandShape shape = FingerPosition.POSITIONS[0].shapes[s];
+            StringBuilder sb = new StringBuilder();
+            for (FingerPosition.Note note : shape.notes) {
+                if (sb.length() > 0) {
+                    sb.append(' ');
+                }
+                sb.append(note.name);
+            }
+            assertEquals("第 " + s + " 弦的一把位五音不对",
+                    expectNames[s], sb.toString());
+            // 主音 = 该弦空弦,五音应依次是主音的大调音阶 1~5 级
+            for (int n = 0; n < 5; n++) {
+                int expectedMidi = expectTonic[s] + MAJOR_SCALE[n];
+                assertEquals("第 " + s + " 弦第 " + n + " 音的 MIDI 不对",
+                        expectedMidi, expectTonic[s] + shape.notes[n].semitones);
+            }
+        }
+    }
+
+    @Test
     public void 四根弦手型关系完全相同() {
         String first = FingerPosition.POSITIONS[0].intervalPattern();
         String close = FingerPosition.POSITIONS[0].closeFingers();

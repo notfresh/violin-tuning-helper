@@ -31,5 +31,6 @@
     <!-- 按钮 -->
     <string name="btn_start">开始聆听</string>
     <string name="btn_stop">停止聆听</string>
-    <string name="practice_entry">音准练习 · 一把位</string>
+    <!-- 练习入口:一把位的音列正好是 A 大调音阶,所以叫"一把位大调" -->
+    <string name="practice_entry">音准练习 · 一把位大调</string>
 </resources>
