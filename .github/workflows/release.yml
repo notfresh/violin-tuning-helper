@@ -47,7 +47,16 @@ jobs:
         run: echo "ANDROID_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT}" >> "$GITHUB_ENV"
 
       - name: 安装 SDK 34
-        run: sdkmanager --sdk_root="${ANDROID_HOME:-$ANDROID_SDK_ROOT}" "platforms;android-34" "build-tools;34.0.0"
+        # runner 的 sdkmanager 不在 PATH 里,得用绝对路径(它在 SDK 的 cmdline-tools 下)
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          SDKMANAGER=$(ls "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)
+          if [ -z "$SDKMANAGER" ]; then
+            echo "找不到 sdkmanager,SDK 根目录内容:"; ls -la "$SDK_ROOT"; exit 1
+          fi
+          echo "用 $SDKMANAGER"
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-34" "build-tools;34.0.0"
 
       - name: 构建 APK
         run: ./gradlew :app:assembleDebug --no-daemon --console=plain
