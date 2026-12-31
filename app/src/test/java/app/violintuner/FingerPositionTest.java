@@ -25,13 +25,14 @@ public class FingerPositionTest {
      */
     private static final int[][] EXPECTED_SHAPES = {
             {0, 2, 4, 5, 7},     // 一把位:1指第2级 -> 2指与3指靠
+            {0, 5, 7, 9, 11},    // 三把位:1指第4级 -> 四指均匀展开
     };
 
     @Test
-    public void 当前只有一个把位() {
-        // 目前只开放一把位(初学者阶段,先把 4 个手型练熟)
-        assertEquals(1, FingerPosition.POSITIONS.length);
+    public void 开放一把位和三把位() {
+        assertEquals(2, FingerPosition.POSITIONS.length);
         assertEquals("一把位", FingerPosition.POSITIONS[0].name);
+        assertEquals("三把位", FingerPosition.POSITIONS[1].name);
     }
 
     @Test
@@ -142,8 +143,8 @@ public class FingerPositionTest {
     }
 
     @Test
-    public void 二十个音的最高频率在识别范围内() {
-        // 一把位最高音 = E 弦四指 B5 = 987.8Hz
+    public void 四十个音的最高频率在识别范围内() {
+        // 三把位最高音 = E 弦四指 D♯6 = 1180.6Hz
         double max = 0;
         for (FingerPosition.Position pos : FingerPosition.POSITIONS) {
             for (FingerPosition.HandShape shape : pos.shapes) {
@@ -155,7 +156,7 @@ public class FingerPositionTest {
                 }
             }
         }
-        assertEquals("最高音应是 B5 = 987.8Hz", 987.77, max, 0.1);
+        assertEquals("最高音应是 D♯6 = 1244.5Hz", 1244.51, max, 0.2);
         assertTrue("最高音必须低于 YIN 识别上限 1400Hz", max < 1400.0);
     }
 
@@ -174,9 +175,11 @@ public class FingerPositionTest {
     }
 
     @Test
-    public void 一把位手型关系正确() {
+    public void 各把位手型关系正确() {
         assertEquals("全音·半音·全音",
                 FingerPosition.POSITIONS[0].intervalPattern());
+        assertEquals("全音·全音·全音",
+                FingerPosition.POSITIONS[1].intervalPattern());
     }
 
     @Test

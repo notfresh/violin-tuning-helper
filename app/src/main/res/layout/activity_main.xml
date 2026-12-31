@@ -217,22 +217,13 @@
             android:stateListAnimator="@null" />
     </LinearLayout>
 
-    <androidx.appcompat.widget.AppCompatButton
-        style="@style/Widget.AppCompat.Button"
-        android:id="@+id/btn_practice"
+    <!-- 音准练习入口:每个把位一个按钮,代码里按 FingerPosition.POSITIONS 生成 -->
+    <LinearLayout
+        android:id="@+id/practice_row"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:layout_marginTop="8dp"
-        android:background="@drawable/bg_mode_button"
-        android:text="@string/practice_entry"
-        android:textSize="15sp"
-        android:textStyle="bold"
-        android:textColor="@color/white"
-        android:gravity="center"
-        android:paddingLeft="0dp"
-        android:paddingRight="0dp"
-        android:includeFontPadding="false"
-        android:stateListAnimator="@null" />
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginTop="8dp" />
 
     <TextView
         android:id="@+id/version"

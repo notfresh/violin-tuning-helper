@@ -1,6 +1,7 @@
 package app.violintuner;
 
 import android.Manifest;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -56,6 +57,14 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_practice);
 
+        // 先定把位 —— 后面建手型按钮和网格都要按它来
+        positionIndex = resolvePositionIndex(getIntent());
+
+        // 标题跟着把位走
+        ((TextView) findViewById(R.id.title)).setText(getString(
+                R.string.practice_title,
+                FingerPosition.POSITIONS[positionIndex].name));
+
         noteDisplay = findViewById(R.id.note_display);
         targetFreqText = findViewById(R.id.target_freq);
         statusText = findViewById(R.id.status);
@@ -95,6 +104,23 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
 
         updateCalibStatus();
         statusText.setText(R.string.practice_pick_note);
+    }
+
+    /**
+     * 从 Intent 里解析要进哪个把位。
+     *
+     * 越界(比如以后把位被删了但旧 Intent 还在)就退回一把位,
+     * 不能让 App 直接崩。
+     */
+    private static int resolvePositionIndex(Intent intent) {
+        if (intent == null) {
+            return 0;
+        }
+        int index = intent.getIntExtra(EXTRA_POSITION_INDEX, 0);
+        if (index < 0 || index >= FingerPosition.POSITIONS.length) {
+            return 0;
+        }
+        return index;
     }
 
     /**
@@ -162,10 +188,17 @@ public class PracticeActivity extends AppCompatActivity implements PitchDetector
     /**
      * 当前把位索引。
      *
-     * 目前只有一把位,保留这个字段是为了以后加把位时不用改结构 ——
+     * 由启动方通过 Intent extra 指定(EXTRA_POSITION_INDEX),默认 0(一把位)。
      * 数据层 FingerPosition.POSITIONS 是数组,加把位只需往里加一项。
      */
     private int positionIndex = 0;
+
+    /**
+     * Intent extra:要进哪个把位(下标)。
+     *
+     * 主页给每个把位一个入口按钮,靠这个参数区分。
+     */
+    public static final String EXTRA_POSITION_INDEX = "position_index";
 
     /** 手型选择按钮(4 个)。 */
     private Button[] shapeButtons = new Button[FingerPosition.STRINGS_PER_POSITION];

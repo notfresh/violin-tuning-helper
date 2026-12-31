@@ -42,6 +42,7 @@ copy() {
 copy auto_inTune   "01-自动挡-调准.png"
 copy manual_low    "02-手动挡-偏低.png"
 copy practice_screen "03-音准练习-一把位.png"
+copy practice_third_position "04-音准练习-三把位.png"
 
 echo "==> 完成:${DEST}"
 ls -la "$DEST"

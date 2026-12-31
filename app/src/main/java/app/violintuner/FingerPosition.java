@@ -215,10 +215,10 @@ public final class FingerPosition {
      *
      * 手型由这个推导出来,不手写指距表 —— 手写必错(之前就错过两把位)。
      *
-     * <p>目前只开放一把位(初学者阶段,先把 4 个手型练熟)。
-     * 要加把位,往这个数组里加级数即可,其余全部自动推导。
+     * <p>目前开放一把位和三把位。二把位、四把位暂不开放 ——
+     * 要加,往这个数组里加级数即可,其余全部自动推导。
      */
-    private static final int[] POSITION_FIRST_DEGREE = {2};
+    private static final int[] POSITION_FIRST_DEGREE = {2, 4};
 
     /** 把位名,下标 = 1指级数 - 2(第2级=一把位,第3级=二把位,…)。 */
     private static final String[] POSITION_NAMES = {"一把位", "二把位", "三把位", "四把位"};

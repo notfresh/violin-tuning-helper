@@ -4,8 +4,10 @@ import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -44,7 +46,8 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
     private LevelMeterView levelMeter;
     private Button startBtn;
     private Button modeBtn;
-    private Button practiceBtn;
+    /** 音准练习入口行:每个把位一个按钮,运行时生成。 */
+    private LinearLayout practiceRow;
     private Button[] noteButtons;
 
     private PitchDetector detector;
@@ -69,7 +72,7 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
         levelMeter = findViewById(R.id.level_meter);
         startBtn = findViewById(R.id.btn_start);
         modeBtn = findViewById(R.id.btn_mode);
-        practiceBtn = findViewById(R.id.btn_practice);
+        practiceRow = findViewById(R.id.practice_row);
 
         noteButtons = new Button[]{
                 findViewById(R.id.btn_e),
@@ -109,12 +112,7 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
             }
         });
 
-        practiceBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(MainActivity.this, PracticeActivity.class));
-            }
-        });
+        buildPracticeEntries();
 
         detector = new PitchDetector(this);
 
@@ -124,6 +122,48 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
         // 默认自动挡,启动即聆听 —— 不需要点"开始聆听"
         switchToAuto();
         startListening();
+    }
+
+    /**
+     * 生成音准练习入口 —— 每个把位一个按钮。
+     *
+     * 按 FingerPosition.POSITIONS 生成,所以数据层加一个把位,
+     * 这里自动多一个按钮,不用改界面代码。
+     */
+    private void buildPracticeEntries() {
+        practiceRow.removeAllViews();
+        FingerPosition.Position[] positions = FingerPosition.POSITIONS;
+        for (int p = 0; p < positions.length; p++) {
+            final int positionIndex = p;
+            Button b = new Button(this);
+            b.setText(getString(R.string.practice_entry, positions[p].name));
+            b.setTextSize(15f);
+            b.setAllCaps(false);
+            b.setBackgroundResource(R.drawable.bg_mode_button);
+            b.setStateListAnimator(null);
+            b.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+            b.setGravity(Gravity.CENTER);
+            b.setPadding(0, 0, 0, 0);
+            b.setMinHeight(0);
+            b.setMinWidth(0);
+            b.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    Intent intent = new Intent(MainActivity.this, PracticeActivity.class);
+                    intent.putExtra(PracticeActivity.EXTRA_POSITION_INDEX, positionIndex);
+                    startActivity(intent);
+                }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+            lp.setMargins(0, 0, dp(4), 0);
+            practiceRow.addView(b, lp);
+        }
+    }
+
+    /** dp 转 px。 */
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density);
     }
 
     // ---------------- 挡位切换 ----------------

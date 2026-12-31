@@ -29,26 +29,30 @@ public class PositionDerivationTest {
     private static final int[] STRING_MIDI = {55, 62, 69, 76};
 
     @Test
-    public void 当前只有一个把位且是一把位() {
-        assertEquals("目前只开放一把位", 1, FingerPosition.POSITIONS.length);
+    public void 开放一把位和三把位() {
+        assertEquals("目前开放一把位和三把位", 2, FingerPosition.POSITIONS.length);
         assertEquals("一把位", FingerPosition.POSITIONS[0].name);
+        assertEquals("三把位", FingerPosition.POSITIONS[1].name);
     }
 
     @Test
-    public void 一把位的音完全符合音阶推导规则() {
-        // 一把位:1 指落在第 2 级
-        int d1 = 2;
-        FingerPosition.Position pos = FingerPosition.POSITIONS[0];
-        for (int s = 0; s < STRING_MIDI.length; s++) {
-            FingerPosition.HandShape shape = pos.shapes[s];
-            int tonic = STRING_MIDI[s];
-            for (int n = 0; n < 5; n++) {
-                int degree = (n == 0) ? 1 : (d1 + n - 1);
-                int expectedMidi = tonic + MAJOR_SCALE[degree - 1];
-                assertEquals(shape.stringName + " 第 " + n + " 个音",
-                        expectedMidi, tonic + shape.notes[n].semitones);
-                assertEquals("音名也对不上",
-                        FingerPosition.noteName(expectedMidi), shape.notes[n].name);
+    public void 各把位的音完全符合音阶推导规则() {
+        // 一把位:1 指第 2 级;三把位:1 指第 4 级
+        int[] firstDegrees = {2, 4};
+        for (int p = 0; p < FingerPosition.POSITIONS.length; p++) {
+            int d1 = firstDegrees[p];
+            FingerPosition.Position pos = FingerPosition.POSITIONS[p];
+            for (int s = 0; s < STRING_MIDI.length; s++) {
+                FingerPosition.HandShape shape = pos.shapes[s];
+                int tonic = STRING_MIDI[s];
+                for (int n = 0; n < 5; n++) {
+                    int degree = (n == 0) ? 1 : (d1 + n - 1);
+                    int expectedMidi = tonic + MAJOR_SCALE[degree - 1];
+                    assertEquals(pos.name + " " + shape.stringName + " 第 " + n + " 个音",
+                            expectedMidi, tonic + shape.notes[n].semitones);
+                    assertEquals("音名也对不上",
+                            FingerPosition.noteName(expectedMidi), shape.notes[n].name);
+                }
             }
         }
     }

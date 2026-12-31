@@ -148,7 +148,7 @@ public class PitchDetectorTest {
     }
 
     @Test
-    public void 全部二十个音都能识别且误差够小() {
+    public void 全部四十个音都能识别且误差够小() {
         double[] harmonics = {1.0, 0.6, 0.45, 0.3, 0.2, 0.12, 0.08, 0.05};
         Yin y = yin();
         int checked = 0;
@@ -172,14 +172,14 @@ public class PitchDetectorTest {
                 }
             }
         }
-        assertEquals("应检查 20 个音", 20, checked);
+        assertEquals("应检查 40 个音", 40, checked);
         assertTrue("最大误差 " + worstCents + " 音分 @ " + worstInfo
                         + " (需 < 5 音分)",
                 Math.abs(worstCents) < 5.0);
     }
 
     @Test
-    public void 全部二十个音加环境底噪仍能识别() {
+    public void 全部四十个音加环境底噪仍能识别() {
         double[] harmonics = {1.0, 0.6, 0.45, 0.3, 0.2, 0.12, 0.08, 0.05};
         Yin y = yin();
         for (FingerPosition.Position pos : FingerPosition.POSITIONS) {
